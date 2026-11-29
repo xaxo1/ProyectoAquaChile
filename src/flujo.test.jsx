@@ -1,0 +1,491 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import App from './App';
+import { AuthProvider } from './context/AuthContext';
+import { DataProvider } from './context/DataContext';
+
+const analista = { id: 1, nombre: 'Paula Herrera', email: 'paula.herrera@demo.cl', rol: 'analista' };
+const evaluador = { id: 2, nombre: 'Camila Rojas', email: 'camila.rojas@demo.cl', rol: 'evaluador' };
+const fecha = '2026-11-28';
+const oferta = {
+  id: 1, cargo: 'Técnico de mantenimiento', familiaCargo: 'Técnico A', ubicacion: 'Planta Calbuco',
+  modalidad: 'Presencial', cupos: 2, descripcion: 'Mantenimiento preventivo.', funciones: 'Revisar equipos.',
+  requisitos: 'Formación técnica.', beneficios: 'Transporte de acercamiento.', sueldo: '$1.000.000',
+  publicada: true, fechaPublicacion: fecha,
+};
+const persona = {
+  id: 1, nombre: 'Isabel Fuentes', email: 'isabel@example.test', telefono: '+56911112222', cargo: oferta.cargo,
+  familiaCargo: oferta.familiaCargo, ubicacion: oferta.ubicacion, origen: 'Externo', fechaRegistro: fecha,
+};
+const etapaInicial = { etapa: 'recibida', fecha, usuario: analista.nombre, comentario: 'Solicitud creada' };
+const solicitud = {
+  id: 1, candidatoId: 1, cargo: oferta.cargo, familiaCargo: oferta.familiaCargo, ubicacion: oferta.ubicacion,
+  analista: analista.nombre, responsableId: null, etapa: 'recibida', fechaSolicitud: fecha, fechaEntrevista: null,
+  observaciones: '', historial: [etapaInicial],
+};
+const postulacion = {
+  id: 1, ofertaId: 1, candidatoId: 1, solicitudId: null, fecha: fecha + 'T12:00:00Z',
+  nombre: persona.nombre, email: persona.email, telefono: persona.telefono, cargo: oferta.cargo,
+  carpeta: 'isabel-fuentes-uuid-demo', nombreCv: 'cv-isabel.pdf',
+};
+const sugerencia = {
+  modelo: 'Similitud TF-IDF con perfiles de competencia', criterio: 'Compara el contenido de la oferta.',
+  limitacion: 'Revisa las preguntas.', sugerencias: [
+    { tema: 'Mantenimiento técnico', pregunta: '¿Cómo verificaste el estado del equipo?', terminos: ['mantenimiento'] },
+    { tema: 'Experiencia', pregunta: 'Describe una tarea del cargo.', terminos: [] },
+  ],
+};
+const ir = (nombre) => userEvent.click(screen.getByRole('link', { name: nombre }));
+const boton = (nombre) => screen.getByRole('button', { name: nombre });
+const campo = (etiqueta) => screen.getByLabelText(etiqueta);
+const titulo = (name) => screen.findByRole('heading', { name, level: 1 });
+const dormirRespuesta = (status, datos) => ({ status, ok: status < 400, json: async () => datos });
+
+function montar(ruta, peticiones, usuario = null) {
+  const datos = {
+    'GET /api/candidatos': [persona],
+    'GET /api/solicitudes': [solicitud],
+    'GET /api/solicitudes/evaluaciones': [],
+    'GET /api/usuarios/evaluadores': [evaluador],
+  };
+  const fetch = vi.fn(async (url, opciones) => {
+    const clave = opciones.method + ' ' + url;
+    if (clave === 'GET /api/auth/perfil') return usuario
+      ? dormirRespuesta(200, usuario) : dormirRespuesta(401, { error: 'Debes iniciar sesión.' });
+    const procesar = peticiones[clave];
+    if (procesar) return procesar(opciones, datos);
+    if (clave === 'POST /api/auth/logout') return dormirRespuesta(204);
+    if (Object.hasOwn(datos, clave)) return dormirRespuesta(200, datos[clave]);
+    throw new Error('Petición inesperada: ' + clave);
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(
+    <MemoryRouter initialEntries={[ruta]}>
+      <AuthProvider><DataProvider><App /></DataProvider></AuthProvider>
+    </MemoryRouter>
+  );
+  return fetch;
+}
+
+async function llenarCandidato(user, datos, vista = screen) {
+  await user.type(vista.getByLabelText('Nombre completo'), datos.nombre);
+  await user.type(vista.getByLabelText('Correo electrónico'), datos.email);
+  await user.type(vista.getByLabelText('Teléfono'), datos.telefono);
+  await user.type(vista.getByLabelText('Cargo al que postula'), datos.cargo);
+  await user.selectOptions(vista.getByLabelText('Familia de cargo'), datos.familiaCargo);
+  await user.selectOptions(vista.getByLabelText('Ubicación del cargo'), datos.ubicacion);
+  await user.click(vista.getByLabelText('Externo'));
+}
+
+describe('portal y administración', () => {
+  it('filtra, abre la oferta y envía un PDF mediante el formulario público', async () => {
+    let intentos = 0;
+    const fetch = montar('/oportunidades', {
+      'GET /api/publico/ofertas?q=&categoria=': () => dormirRespuesta(200, [oferta, { ...oferta, id: 2, cargo: 'Operario de planta' }]),
+      'GET /api/publico/ofertas?q=&categoria=T%C3%A9cnico+A': () => dormirRespuesta(200, [oferta]),
+      'GET /api/publico/ofertas?q=ausente&categoria=T%C3%A9cnico+A': () => dormirRespuesta(200, []),
+      'GET /api/publico/ofertas/1': () => dormirRespuesta(200, oferta),
+      'POST /api/postulaciones': ({ body }) => {
+        expect(body.get('ofertaId')).toBe('1');
+        expect(body.get('email')).toBe(persona.email);
+        expect(body.get('cv').name).toBe('cv.pdf');
+        return ++intentos === 1 ? dormirRespuesta(400, { error: 'Revisa el archivo.', errores: { cv: 'PDF inválido.' } })
+          : dormirRespuesta(201, { id: 42 });
+      },
+    });
+    const user = userEvent.setup();
+    await titulo('Oportunidades laborales');
+    expect(await screen.findByText('2 ofertas disponibles')).toBeInTheDocument();
+    await user.selectOptions(campo('Categoría'), oferta.familiaCargo);
+    expect(await screen.findByText('1 oferta disponible')).toBeInTheDocument();
+    await user.type(campo('Buscar ofertas'), 'ausente');
+    await user.click(boton('Buscar'));
+    expect(await screen.findByText('No hay ofertas para esta búsqueda.')).toBeInTheDocument();
+    await user.clear(campo('Buscar ofertas'));
+    await user.click(boton('Buscar'));
+    await user.click(await screen.findByRole('link', { name: 'Ver oferta de ' + oferta.cargo }));
+    await titulo(oferta.cargo);
+    expect(screen.getByText(oferta.sueldo)).toBeInTheDocument();
+    await ir('Postular');
+    await titulo('Postula a esta oferta');
+    await user.click(boton('Confirmar postulación'));
+    expect(screen.getByText('Adjunta tu CV en PDF.')).toBeInTheDocument();
+    await user.type(campo('Nombre completo'), persona.nombre);
+    await user.type(campo('Correo electrónico'), persona.email);
+    await user.type(campo('Teléfono de contacto'), persona.telefono);
+    await user.upload(campo('CV en PDF'), new File(['%PDF-1.4'], 'cv.pdf', { type: 'application/pdf' }));
+    await user.click(boton('Confirmar postulación'));
+    expect(await screen.findByText('Revisa el archivo.')).toBeInTheDocument();
+    await user.click(boton('Confirmar postulación'));
+    await titulo('Postulación recibida');
+    expect(screen.getByText(/Folio 42/)).toBeInTheDocument();
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/postulaciones')).toHaveLength(2);
+    await ir('Ver otras oportunidades');
+    await titulo('Oportunidades laborales');
+  });
+
+  it('muestra la oferta inexistente y recupera una búsqueda luego de un fallo de conexión', async () => {
+    let consultas = 0;
+    montar('/oportunidades/999', {
+      'GET /api/publico/ofertas/999': () => dormirRespuesta(404, { error: 'Oferta no encontrada.' }),
+      'GET /api/publico/ofertas?q=&categoria=': () => {
+        if (++consultas === 1) throw new Error('No hay red');
+        return dormirRespuesta(200, [oferta]);
+      },
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Oferta no encontrada.');
+    await ir('Volver a oportunidades');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar');
+    await userEvent.click(boton('Reintentar'));
+    expect(await screen.findByText('1 oferta disponible')).toBeInTheDocument();
+  });
+
+  it('crea, modifica y publica ofertas, consulta la IA y confirma la eliminación', async () => {
+    let ofertas = [];
+    let guardar = 0;
+    let consultaIa = 0;
+    montar('/ofertas', {
+      'GET /api/ofertas': () => dormirRespuesta(200, ofertas),
+      'GET /api/ofertas/1': () => dormirRespuesta(200, ofertas[0]),
+      'GET /api/ofertas/1/preguntas': () => ++consultaIa === 1
+        ? dormirRespuesta(500, { error: 'El modelo no respondió.' }) : dormirRespuesta(200, sugerencia),
+      'POST /api/ofertas': ({ body }) => {
+        if (++guardar === 1) return dormirRespuesta(400, { error: 'Revisa la oferta.', errores: { cargo: 'Campo inválido.' } });
+        ofertas = [{ ...JSON.parse(body), id: 1, publicada: false, fechaPublicacion: null }];
+        return dormirRespuesta(201, ofertas[0]);
+      },
+      'PUT /api/ofertas/1': ({ body }) => {
+        ofertas = [{ ...ofertas[0], ...JSON.parse(body) }];
+        return dormirRespuesta(200, ofertas[0]);
+      },
+      'PATCH /api/ofertas/1/publicacion': ({ body }) => {
+        ofertas = [{ ...ofertas[0], ...JSON.parse(body), fechaPublicacion: fecha }];
+        return dormirRespuesta(200, ofertas[0]);
+      },
+      'DELETE /api/ofertas/1': () => {
+        ofertas = [];
+        return dormirRespuesta(204);
+      },
+    }, analista);
+    const user = userEvent.setup();
+    await titulo('Ofertas laborales');
+    await screen.findByText('Aún no hay ofertas registradas.');
+    await ir('Nueva oferta');
+    await titulo('Nueva oferta');
+    await user.click(boton('Crear borrador'));
+    expect(campo('Cargo')).toHaveAttribute('aria-invalid', 'true');
+
+    for (const [label, valor] of [
+      ['Cargo', 'Técnico'], ['Ubicación', 'Calbuco'], ['Sueldo o rango salarial', '$950.000'],
+      ['Descripción', 'Vacante'], ['Funciones principales', 'Inspección'], ['Requisitos', 'Mantención'], ['Beneficios', 'Bus'],
+    ]) await user.type(campo(label), valor);
+    await user.selectOptions(campo('Categoría'), 'Técnico A');
+    await user.selectOptions(campo('Modalidad'), 'Presencial');
+    await user.clear(campo('Cupos'));
+    await user.type(campo('Cupos'), '2');
+    await user.click(boton('Crear borrador'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisa la oferta.');
+    await user.click(boton('Crear borrador'));
+    await titulo('Ofertas laborales');
+    await screen.findByText('Borrador');
+    await user.click(boton('Publicar'));
+    expect(await screen.findByText('Oferta publicada.')).toBeInTheDocument();
+    await screen.findByText('Publicada');
+    await ir('Editar');
+    await titulo('Editar oferta');
+    await user.click(boton('Sugerir preguntas con IA'));
+    expect(await screen.findByText('El modelo no respondió.')).toBeInTheDocument();
+    await user.click(boton('Sugerir preguntas con IA'));
+    expect(await screen.findByText('Mantenimiento técnico')).toBeInTheDocument();
+    await user.clear(campo('Cargo'));
+    await user.type(campo('Cargo'), 'Técnico eléctrico');
+    await user.click(boton('Guardar cambios'));
+    await titulo('Ofertas laborales');
+    await screen.findByRole('rowheader', { name: /Técnico eléctrico/ });
+    await user.click(boton('Despublicar'));
+    await screen.findByText('Despublicada');
+    await user.click(boton('Eliminar'));
+    await user.click(boton('Cancelar'));
+    await user.click(boton('Eliminar'));
+    await user.click(boton('Confirmar eliminación'));
+    expect(await screen.findByText('Oferta eliminada.')).toBeInTheDocument();
+  }, 15000);
+
+  it('limita la gestión a analistas y cierra la sesión desde el menú', async () => {
+    montar('/ofertas', {}, evaluador);
+    expect(await screen.findByRole('alert')).toHaveTextContent('reservada para analistas');
+    expect(screen.queryByRole('link', { name: 'Ofertas' })).not.toBeInTheDocument();
+    await userEvent.click(boton('Abrir menú'));
+    expect(boton('Abrir menú')).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(boton('Salir'));
+    await titulo('Iniciar sesión');
+    expect(screen.getByRole('link', { name: 'Ver oportunidades laborales' })).toBeInTheDocument();
+  });
+
+  it('descarga con una ruta privada e inicia la evaluación desde una postulación', async () => {
+    let intentos = 0;
+    montar('/postulaciones', {
+      'GET /api/gestion/postulaciones': () => dormirRespuesta(200, [postulacion]),
+      'POST /api/gestion/postulaciones/1/solicitud': () => ++intentos === 1
+        ? dormirRespuesta(500, { error: 'La solicitud no pudo crearse.' }) : dormirRespuesta(201, { id: 1 }),
+    }, analista);
+    await titulo('Postulaciones recibidas');
+    const descarga = await screen.findByRole('link', { name: 'Descargar CV' });
+    expect(descarga).toHaveAttribute('href', '/api/gestion/postulaciones/1/cv');
+    expect(descarga).toHaveAttribute('download', 'cv-isabel.pdf');
+    await userEvent.click(boton('Crear solicitud'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La solicitud no pudo crearse.');
+    await userEvent.click(boton('Crear solicitud'));
+    await titulo(persona.nombre);
+    expect(await screen.findByText('Solicitud vinculada a la postulación.')).toBeInTheDocument();
+    expect(boton('Pasar a entrevista agendada')).toBeDisabled();
+  });
+
+  it('pide confirmación al analista y muestra el estado de Resend', async () => {
+    let aviso = { ...postulacion, correoRecepcion: 'fallo', correoDisponible: true };
+    const fetch = montar('/postulaciones', {
+      'GET /api/gestion/postulaciones': () => dormirRespuesta(200, [aviso]),
+      'POST /api/gestion/postulaciones/1/considerar-cv': () => {
+        aviso = { ...aviso, cvConsideradoEn: fecha, correoCvConsiderado: 'pendiente' };
+        return dormirRespuesta(204);
+      },
+      'POST /api/gestion/postulaciones/1/reintentar-recepcion': () => {
+        aviso = { ...aviso, correoRecepcion: 'pendiente' };
+        return dormirRespuesta(204);
+      },
+    }, analista);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Considerar CV y avisar' }));
+    await user.click(boton('Cancelar'));
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('considerar-cv'))).toBe(false);
+    await user.click(boton('Considerar CV y avisar'));
+    await user.click(boton('Confirmar aviso'));
+    expect(await screen.findByText('CV considerado: En cola')).toBeInTheDocument();
+    await user.click(boton('Reintentar recepción'));
+    expect(await screen.findByText('Recepción: En cola')).toBeInTheDocument();
+  });
+
+  it('sincroniza el expediente y admite un PDF privado', async () => {
+    let expediente = { disponible: true, carpeta: null, documentos: [] };
+    montar('/candidatos/1', {
+      'GET /api/candidatos/1/documentos-drive': () => dormirRespuesta(200, expediente),
+      'POST /api/candidatos/1/documentos-drive/sincronizar': () => {
+        expediente = { ...expediente, carpeta: { estado: 'enviado', url: 'https://drive.google.com/drive/folders/prueba' } };
+        return dormirRespuesta(204);
+      },
+      'POST /api/candidatos/1/documentos-drive': ({ body }) => {
+        expect(body.get('documento').name).toBe('informe.pdf');
+        expediente = { ...expediente, documentos: [{ id: 4, nombre: 'informe.pdf', estado: 'pendiente' }] };
+        return dormirRespuesta(201, { id: 4 });
+      },
+    }, analista);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Ver carpeta y documentos' }));
+    await user.click(await screen.findByRole('button', { name: 'Preparar carpeta privada' }));
+    expect(await screen.findByRole('link', { name: 'Abrir carpeta en Google Drive' }))
+      .toHaveAttribute('href', 'https://drive.google.com/drive/folders/prueba');
+    await user.click(boton('Adjuntar documento'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Selecciona un documento PDF.');
+    await user.upload(campo('Documento PDF'), new File(['%PDF-1.4'], 'informe.pdf', { type: 'application/pdf' }));
+    await user.click(boton('Adjuntar documento'));
+    expect(await screen.findByRole('link', { name: 'informe.pdf' }))
+      .toHaveAttribute('href', '/api/candidatos/1/documentos-drive/4/archivo');
+  });
+
+  it('expone el estado de la citación y permite reintentar', async () => {
+    let agendada = { ...solicitud, responsableId: 2, etapa: 'agendada', fechaEntrevista: fecha, estadoCalendario: 'fallo',
+      horaEntrevista: '10:30', duracionMinutos: 45, zonaEntrevista: 'America/Santiago', calendarioDisponible: true };
+    montar('/solicitudes/1', {
+      'GET /api/solicitudes': () => dormirRespuesta(200, [agendada]),
+      'POST /api/solicitudes/1/calendario/reintentar': () => {
+        agendada = { ...agendada, estadoCalendario: 'enviado', urlCalendario: 'https://calendar.google.com/calendar/event?eid=fi' };
+        return dormirRespuesta(204);
+      },
+    }, analista);
+    const user = userEvent.setup();
+    await titulo(persona.nombre);
+    expect(await screen.findByText('10:30 · America/Santiago · 45 min')).toBeInTheDocument();
+    await user.click(boton('Reintentar invitación'));
+    expect(await screen.findByRole('link', { name: 'Abrir en Calendar' })).toBeInTheDocument();
+  });
+});
+
+describe('seguimiento interno', () => {
+  it('filtra el panel y registra un candidato con su solicitud desde el modal', async () => {
+    const nuevo = { ...persona, id: 3, nombre: 'Mario Báez', email: 'mario@example.test' };
+    let intentos = 0;
+    montar('/', {
+      'POST /api/candidatos': () => ++intentos === 1
+        ? dormirRespuesta(400, { error: 'Error de validación del candidato.' }) : dormirRespuesta(201, nuevo),
+      'POST /api/solicitudes': ({ body }) => dormirRespuesta(201, { ...solicitud, ...JSON.parse(body), id: 3 }),
+    }, analista);
+    const user = userEvent.setup();
+    await titulo('Panel de evaluaciones');
+    await user.click(boton(/Evaluación recibida/));
+    await user.type(campo('Buscar'), 'ausente');
+    await user.selectOptions(campo('Familia de cargo'), 'Técnico A');
+    expect(screen.getByText('0 de 1 solicitudes')).toBeInTheDocument();
+    await user.click(boton('Limpiar'));
+    expect(screen.getByText('1 de 1 solicitudes')).toBeInTheDocument();
+
+    await user.click(boton('Registrar candidato'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(boton('Registrar candidato'));
+    const dialogo = within(screen.getByRole('dialog'));
+    await user.click(dialogo.getByRole('button', { name: 'Registrar candidato' }));
+    expect(dialogo.getByText('Ingresa el nombre del candidato.')).toBeInTheDocument();
+    await llenarCandidato(user, nuevo, dialogo);
+    const interruptor = screen.getByRole('switch');
+    await user.click(interruptor);
+    expect(screen.queryByLabelText('Analista que solicita')).not.toBeInTheDocument();
+    await user.click(interruptor);
+    await user.selectOptions(campo('Evaluador responsable'), '2');
+    await user.click(dialogo.getByRole('button', { name: 'Registrar candidato' }));
+    expect(await dialogo.findByRole('alert')).toHaveTextContent('Error de validación');
+    await user.click(dialogo.getByRole('button', { name: 'Registrar candidato' }));
+    expect(await screen.findByText(/Mario Báez quedó registrado/)).toBeInTheDocument();
+    await user.click(boton('Cerrar aviso'));
+    expect(await screen.findByRole('link', { name: nuevo.nombre })).toBeInTheDocument();
+  }, 15000);
+
+  it('gestiona fichas, búsqueda y nueva solicitud interna', async () => {
+    const nuevo = { ...persona, id: 8, nombre: 'Rosa Pinto', email: 'rosa@example.test' };
+    let intentos = 0;
+    montar('/candidatos', {
+      'POST /api/candidatos': () => ++intentos === 1
+        ? dormirRespuesta(400, { error: 'Verifica los datos de Rosa.' }) : dormirRespuesta(201, nuevo),
+      'PUT /api/candidatos/8': ({ body }) => dormirRespuesta(200, { ...nuevo, ...JSON.parse(body) }),
+      'POST /api/solicitudes': ({ body }) => dormirRespuesta(201, { ...solicitud, ...JSON.parse(body), id: 8 }),
+    }, analista);
+    const user = userEvent.setup();
+    await titulo('Candidatos');
+    await user.type(screen.getByRole('searchbox'), 'no coincide');
+    await user.selectOptions(campo('Familia de cargo'), 'Técnico A');
+    await user.selectOptions(campo('Origen'), 'Externo');
+    expect(screen.getByText('No hay candidatos que coincidan con la búsqueda.')).toBeInTheDocument();
+    await ir(/Nuevo candidato|Registrar candidato/);
+    await titulo(/Registrar candidato|Nuevo candidato/);
+    const guardar = () => boton(/Guardar|Registrar candidato/);
+    await user.click(guardar());
+    await llenarCandidato(user, nuevo);
+    await user.click(guardar());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Verifica los datos de Rosa.');
+    await user.click(guardar());
+    await titulo(nuevo.nombre);
+    expect(screen.getByText('Este candidato aún no tiene solicitudes.')).toBeInTheDocument();
+    await ir('Editar');
+    await titulo(/Editar candidato/);
+    await user.clear(campo('Cargo al que postula'));
+    await user.type(campo('Cargo al que postula'), 'Técnica eléctrica');
+    await user.click(guardar());
+    await titulo(nuevo.nombre);
+    expect(screen.getByText('Técnica eléctrica')).toBeInTheDocument();
+    await ir('Nueva solicitud');
+    await titulo('Nueva solicitud');
+    expect(campo('Candidato')).toHaveValue('8');
+    await user.selectOptions(campo('Candidato'), '1');
+    await user.selectOptions(campo('Evaluador responsable'), '2');
+    await user.type(campo(/Observaciones/), 'Caso de prueba.');
+    await user.click(boton('Crear solicitud'));
+    await titulo(persona.nombre);
+    await ir('Solicitudes');
+    await titulo('Solicitudes');
+    await user.type(screen.getByRole('searchbox'), 'no coincide');
+    await user.selectOptions(campo('Etapa'), 'recibida');
+    await user.selectOptions(campo('Familia de cargo'), 'Técnico A');
+    await user.selectOptions(campo('Responsable'), '2');
+    expect(screen.getByText('0 de 2 solicitudes')).toBeInTheDocument();
+    await user.click(boton('Limpiar'));
+    expect(screen.getByText('2 de 2 solicitudes')).toBeInTheDocument();
+  }, 15000);
+
+  it('asigna entrevista y cambia etapas, incluidas las validaciones del servidor', async () => {
+    const actual = { ...solicitud };
+    let escritura = 0;
+    montar('/solicitudes/1', {
+      'PUT /api/solicitudes/1': ({ body }) => {
+        if (++escritura === 1) return dormirRespuesta(400, { error: 'Fecha no disponible.' });
+        Object.assign(actual, JSON.parse(body));
+        return dormirRespuesta(200, { ...actual });
+      },
+      'PATCH /api/solicitudes/1/etapa': ({ body }) => {
+        actual.etapa = JSON.parse(body).etapa;
+        actual.historial = [...actual.historial, { ...etapaInicial, etapa: actual.etapa, comentario: 'Etapa cambiada' }];
+        return dormirRespuesta(200, { solicitud: { ...actual }, evaluacion: null });
+      },
+    }, analista);
+    const user = userEvent.setup();
+    await titulo(persona.nombre);
+    await user.selectOptions(campo('Evaluador responsable'), '2');
+    fireEvent.change(campo('Fecha de entrevista'), { target: { value: fecha } });
+    await user.type(campo(/Observaciones de la solicitud/), 'Caso de prueba.');
+    await user.click(boton('Guardar'));
+    expect(await screen.findByText('Fecha no disponible.')).toBeInTheDocument();
+    await user.click(boton('Guardar'));
+    const avanzar = boton('Pasar a entrevista agendada');
+    expect(avanzar).toBeEnabled();
+    await user.type(campo(/Comentario/), 'Fecha confirmada');
+    await user.click(avanzar);
+    await user.click(await screen.findByRole('button', { name: 'Pasar a entrevista realizada' }));
+    expect(boton('Pasar a informe enviado')).toBeDisabled();
+    expect(screen.getByText('El evaluador responsable aún no registra la evaluación.')).toBeInTheDocument();
+    await ir('Ver ficha del candidato');
+    await titulo(persona.nombre);
+    expect(screen.getByRole('link', { name: oferta.cargo })).toBeInTheDocument();
+  });
+
+  it('permite que el evaluador responsable registre y finalice el caso', async () => {
+    const realizada = { ...solicitud, responsableId: 2, fechaEntrevista: fecha, etapa: 'realizada' };
+    const evaluacion = { id: 1, solicitudId: 1, estado: 'En proceso' };
+    let intentos = 0;
+    montar('/solicitudes/1', {
+      'GET /api/solicitudes': () => dormirRespuesta(200, [realizada]),
+      'PUT /api/solicitudes/1/evaluacion': ({ body }) => {
+        if (++intentos === 1) return dormirRespuesta(400, { error: 'Revisa el informe.' });
+        Object.assign(evaluacion, JSON.parse(body));
+        return dormirRespuesta(200, { ...evaluacion });
+      },
+      'PATCH /api/solicitudes/1/etapa': () => dormirRespuesta(200,
+        { solicitud: { ...realizada, etapa: 'enviado' }, evaluacion: { ...evaluacion, estado: 'Finalizada' } }),
+    }, evaluador);
+    const user = userEvent.setup();
+    await titulo(persona.nombre);
+    await user.click(boton('Guardar evaluación'));
+    expect(screen.getByText('Selecciona un resultado.')).toBeInTheDocument();
+    await user.selectOptions(campo('Resultado'), 'Recomendado');
+    await user.type(campo('Observaciones de la entrevista'), 'Describe con claridad la seguridad industrial.');
+    await user.click(boton('Guardar evaluación'));
+    expect(await screen.findByText('Revisa el informe.')).toBeInTheDocument();
+    await user.click(boton('Guardar evaluación'));
+    await screen.findByRole('button', { name: 'Actualizar evaluación' });
+    await user.click(boton('Pasar a informe enviado'));
+    expect(await screen.findByText('Estado: Finalizada')).toBeInTheDocument();
+  });
+
+  it('recupera una carga de datos fallida y muestra errores al cerrar sesión', async () => {
+    let intentos = 0;
+    montar('/', {
+      'GET /api/candidatos': () => ++intentos === 1
+        ? dormirRespuesta(500, { error: 'Datos no disponibles.' }) : dormirRespuesta(200, [persona]),
+      'POST /api/auth/logout': () => dormirRespuesta(500, { error: 'No se pudo cerrar la sesión.' }),
+    }, analista);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Datos no disponibles.');
+    await userEvent.click(boton('Reintentar'));
+    await titulo('Panel de evaluaciones');
+    await userEvent.click(boton('Salir'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cerrar la sesión.');
+  });
+
+  it('redirige al login si se revoca la sesión y muestra una ruta inexistente', async () => {
+    const vista = montar('/no-existe', {}, analista);
+    expect(await screen.findByText('La página que buscas no existe.')).toBeInTheDocument();
+    vista.mockImplementationOnce(async () => dormirRespuesta(401, { error: 'Sesión revocada.' }));
+    await ir('Ofertas');
+    await titulo('Iniciar sesión');
+    expect(screen.getByText('Tu sesión expiró. Vuelve a ingresar.')).toBeInTheDocument();
+  });
+});

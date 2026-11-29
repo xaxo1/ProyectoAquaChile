@@ -54,3 +54,23 @@ export const evaluaciones = [
   { candidato: 'c9', fechaEvaluacion: '2026-10-01', resultado: 'Recomendado con observaciones', observaciones: 'Informe en redacción. Requiere inducción en normas de calidad.' },
   { candidato: 'c11', fechaEvaluacion: '2026-09-28', resultado: 'Recomendado', observaciones: 'Cuenta con certificación vigente y foco en seguridad.' },
 ];
+export const ofertas = [
+  ['Técnico de mantenimiento', 'Técnico A', 'Planta Calbuco', 'Presencial', true, 2,
+    'Mantén en operación los equipos que apoyan la producción de nuestra planta en Calbuco.',
+    'Inspeccionar equipos y ejecutar mantenimiento preventivo. Registrar fallas y verificar condiciones seguras.',
+    'Formación técnica y experiencia en mantenimiento eléctrico o mecánico. Conocimientos de seguridad industrial.',
+    'Alimentación en turno, transporte de acercamiento y capacitación técnica.', '$950.000 a $1.150.000 CLP brutos'],
+  ['Analista de control de gestión', 'Profesional A', 'Oficina Central', 'Híbrida', true, 1,
+    'Apoya al equipo de operaciones con análisis de indicadores y reportes de gestión.',
+    'Consolidar datos, preparar reportes de indicadores y explicar desviaciones de presupuesto.',
+    'Experiencia con SQL, planillas y análisis de indicadores. Comunicación clara con áreas operativas.',
+    'Modalidad híbrida y formación continua.', '$1.350.000 a $1.600.000 CLP brutos'],
+  ['Operario de planta', 'Operario Calificado', 'Planta Magallanes', 'Presencial', true, 4,
+    'Integra el equipo que prepara y controla la producción en la planta de Magallanes.',
+    'Aplicar procedimientos de higiene y seguridad. Registrar controles de calidad y coordinar relevos de turno.',
+    'Disponibilidad para turnos y capacidad de trabajo en equipo. Se valora formación en inocuidad.',
+    'Alimentación y bus de acercamiento.', '$720.000 a $850.000 CLP brutos'],
+  ['Supervisor de operaciones', 'Supervisor B', 'Pargua PA', 'Presencial', false, 1,
+    'Coordina la operación diaria del equipo.', 'Organizar turnos y seguimiento de incidencias.',
+    'Experiencia liderando equipos y gestionando la seguridad.', 'Capacitación y alimentación.', '$1.600.000 CLP brutos'],
+];

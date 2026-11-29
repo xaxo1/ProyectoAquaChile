@@ -3,12 +3,19 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
-import { Cargando } from '../../components/common/EstadoCarga';
+import { Cargando, ErrorCarga } from '../../components/common/EstadoCarga';
 import { FAMILIAS_CARGO, UBICACIONES } from '../../data/catalogos';
 import { tieneErrores, validarSolicitud } from '../../utils/validaciones';
 
 export default function SolicitudNueva() {
-  const { candidatos, evaluadores, obtenerCandidato, crearSolicitud, cargando } = useData();
+  const { cargando, error, cargarDatos } = useData();
+  if (cargando) return <Cargando />;
+  if (error) return <ErrorCarga mensaje={error} onReintentar={cargarDatos} />;
+  return <FormularioSolicitud />;
+}
+
+function FormularioSolicitud() {
+  const { candidatos, evaluadores, obtenerCandidato, crearSolicitud } = useData();
   const { usuario } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,8 +38,6 @@ export default function SolicitudNueva() {
   const [enviado, setEnviado] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [errorApi, setErrorApi] = useState('');
-
-  if (cargando) return <Cargando />;
 
   const errores = validarSolicitud(form);
   const clase = (campo, base = 'form-control') => `${base} ${enviado && errores[campo] ? 'is-invalid' : ''}`;

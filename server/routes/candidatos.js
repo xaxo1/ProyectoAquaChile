@@ -1,6 +1,9 @@
 import { Router } from 'express';
-import { query } from '../db.js';
-import { tieneErrores, validarCandidato } from '../../src/utils/validaciones.js';
+import { query, transaccion } from '../db.js';
+import { soloRol } from '../middleware/auth.js';
+import { prepararCarpeta } from '../services/documentos.js';
+import documentosRoutes from './documentos.js';
+import { idValido, tieneErrores, validarCandidato } from '../../src/utils/validaciones.js';
 
 const router = Router();
 
@@ -22,25 +25,27 @@ export function limpiarCandidato(datos) {
   };
 }
 
-export async function insertarCandidato(datos) {
+export async function insertarCandidato(datos, ejecutar = query) {
   const c = limpiarCandidato(datos);
-  const { rows } = await query(
+  const { rows } = await ejecutar(
     `INSERT INTO candidatos (nombre, email, telefono, cargo, familia_cargo, ubicacion, origen)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
     [c.nombre, c.email, c.telefono, c.cargo, c.familiaCargo, c.ubicacion, c.origen]
   );
-  return buscarCandidato(rows[0].id);
+  return buscarCandidato(rows[0].id, ejecutar);
 }
 
-async function buscarCandidato(id) {
-  const { rows } = await query(`${SELECT_CANDIDATO} WHERE id = $1`, [id]);
+async function buscarCandidato(id, ejecutar = query) {
+  const { rows } = await ejecutar(`${SELECT_CANDIDATO} WHERE id = $1`, [id]);
   return rows[0];
 }
 
 router.param('id', (req, res, next, id) => {
-  if (!/^\d+$/.test(id)) return res.status(404).json({ error: 'Candidato no encontrado.' });
+  if (!idValido(id)) return res.status(404).json({ error: 'Candidato no encontrado.' });
   next();
 });
+
+router.use('/:id/documentos-drive', soloRol('analista'), documentosRoutes);
 
 router.get('/', async (req, res) => {
   const { rows } = await query(`${SELECT_CANDIDATO} ORDER BY fecha_registro DESC, id DESC`);
@@ -56,7 +61,12 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const errores = validarCandidato(req.body ?? {});
   if (tieneErrores(errores)) return res.status(400).json({ error: 'Revisa los datos del candidato.', errores });
-  res.status(201).json(await insertarCandidato(req.body));
+  const candidato = await transaccion(async (ejecutar) => {
+    const creado = await insertarCandidato(req.body, ejecutar);
+    await prepararCarpeta(ejecutar, creado.id);
+    return creado;
+  });
+  res.status(201).json(candidato);
 });
 
 router.put('/:id', async (req, res) => {

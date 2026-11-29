@@ -5,17 +5,18 @@ import PageHeader from '../../components/common/PageHeader';
 import NoEncontrado from '../../components/common/NoEncontrado';
 import EtapaBadge from '../../components/common/EtapaBadge';
 import AvisoExito from '../../components/common/AvisoExito';
-import { Cargando } from '../../components/common/EstadoCarga';
+import { Cargando, ErrorCarga } from '../../components/common/EstadoCarga';
 import AsignacionSolicitud from '../../components/solicitudes/AsignacionSolicitud';
 import CambioEtapa from '../../components/solicitudes/CambioEtapa';
 import HistorialEtapas from '../../components/solicitudes/HistorialEtapas';
 import FormEvaluacion from '../../components/solicitudes/FormEvaluacion';
+import EstadoCalendario from '../../components/solicitudes/EstadoCalendario';
 import { diasEntre, formatearFecha, hoyISO } from '../../utils/formatters';
 
 export default function SolicitudDetalle() {
   const { id } = useParams();
   const location = useLocation();
-  const { esEvaluador } = useAuth();
+  const { usuario } = useAuth();
   const {
     obtenerSolicitud,
     obtenerCandidato,
@@ -25,14 +26,19 @@ export default function SolicitudDetalle() {
     cambiarEtapa,
     registrarEvaluacion,
     cargando,
+    error,
+    cargarDatos,
   } = useData();
 
   if (cargando) return <Cargando />;
+  if (error) return <ErrorCarga mensaje={error} onReintentar={cargarDatos} />;
   const solicitud = obtenerSolicitud(id);
   if (!solicitud) return <NoEncontrado />;
 
   const candidato = obtenerCandidato(solicitud.candidatoId);
   const evaluacion = obtenerEvaluacionPorSolicitud(solicitud.id);
+  const esAnalista = usuario?.rol === 'analista';
+  const esResponsable = usuario?.rol === 'evaluador' && usuario.id === solicitud.responsableId;
   const cierre = solicitud.etapa === 'enviado' ? solicitud.historial.at(-1)?.fecha : hoyISO();
 
   const datos = [
@@ -41,6 +47,10 @@ export default function SolicitudDetalle() {
     { etiqueta: 'Ubicación', valor: solicitud.ubicacion || 'Sin definir' },
     { etiqueta: 'Analista solicitante', valor: solicitud.analista },
     { etiqueta: 'Fecha de solicitud', valor: formatearFecha(solicitud.fechaSolicitud) },
+    { etiqueta: 'Evaluador responsable', valor: evaluadores.find((ev) => ev.id === solicitud.responsableId)?.nombre ?? 'Sin asignar' },
+    { etiqueta: 'Fecha de entrevista', valor: formatearFecha(solicitud.fechaEntrevista) },
+    ...(solicitud.horaEntrevista ? [{ etiqueta: 'Hora de entrevista',
+      valor: `${solicitud.horaEntrevista} · ${solicitud.zonaEntrevista} · ${solicitud.duracionMinutos} min` }] : []),
     { etiqueta: 'Días en proceso', valor: diasEntre(solicitud.fechaSolicitud, cierre) },
   ];
 
@@ -67,31 +77,34 @@ export default function SolicitudDetalle() {
                 </div>
               ))}
             </dl>
+            {solicitud.observaciones && <p className="mb-0 mt-3 aq-texto-multilinea">{solicitud.observaciones}</p>}
           </section>
 
           {/* key: si la solicitud cambia en el servidor, el formulario se reinicia con los datos nuevos */}
-          <AsignacionSolicitud
+          {esAnalista && <AsignacionSolicitud
             key={`${solicitud.id}-${solicitud.responsableId}-${solicitud.fechaEntrevista}`}
             solicitud={solicitud}
             evaluadores={evaluadores}
             onGuardar={(cambios) => actualizarSolicitud(solicitud.id, cambios)}
-          />
+          />}
 
           <FormEvaluacion
             key={`ev-${evaluacion?.id ?? 'nueva'}-${solicitud.etapa}`}
             solicitud={solicitud}
             evaluacion={evaluacion}
-            puedeEditar={esEvaluador}
+            puedeEditar={esResponsable}
             onGuardar={(datos) => registrarEvaluacion(solicitud.id, datos)}
           />
         </div>
 
         <div className="col-12 col-lg-5 d-flex flex-column gap-4">
-          <CambioEtapa
+          {(esAnalista || esResponsable) && <CambioEtapa
             solicitud={solicitud}
             evaluacion={evaluacion}
             onCambiar={(etapa, comentario) => cambiarEtapa(solicitud.id, etapa, comentario)}
-          />
+          />}
+          {(solicitud.estadoCalendario || solicitud.horaEntrevista) &&
+            <EstadoCalendario solicitud={solicitud} esAnalista={esAnalista} onActualizar={cargarDatos} />}
           <HistorialEtapas historial={solicitud.historial} />
         </div>
       </div>

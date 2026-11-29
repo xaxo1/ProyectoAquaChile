@@ -1,0 +1,8 @@
+
+> aquachile-evaluacion-psicolaboral@1.0.0 test:e2e
+> node scripts/demo-e2e.js
+
+OK · Login, sesión tras recarga, creación, publicación y preguntas de IA.
+OK · Portal, CV descargado byte a byte, aviso y expediente en cola, solicitud, citación y sesión.
+OK · Permisos del evaluador, entrevista, evaluación finalizada y dashboard.
+OK · Swagger, portal móvil y persistencia del CV y evaluación tras reiniciar el servidor.

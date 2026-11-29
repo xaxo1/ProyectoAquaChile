@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import LayoutPublico from './components/layout/LayoutPublico';
 import RutaPrivada from './components/layout/RutaPrivada';
@@ -7,7 +7,10 @@ import NoEncontrado from './components/common/NoEncontrado';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 
-import PostulacionPublica from './pages/candidatos/PostulacionPublica';
+import Portal from './pages/ofertas/Portal';
+import OfertaPublica from './pages/ofertas/OfertaPublica';
+import GestionOfertas, { EdicionOferta } from './pages/ofertas/GestionOfertas';
+import GestionPostulaciones from './pages/ofertas/GestionPostulaciones';
 import CandidatosLista from './pages/candidatos/CandidatosLista';
 import CandidatoFormPage from './pages/candidatos/CandidatoFormPage';
 import CandidatoDetalle from './pages/candidatos/CandidatoDetalle';
@@ -22,7 +25,10 @@ export default function App() {
       {/* Vistas públicas */}
       <Route element={<LayoutPublico />}>
         <Route path="login" element={<Login />} />
-        <Route path="postular" element={<PostulacionPublica />} />
+        <Route path="postular" element={<Navigate to="/oportunidades" replace />} />
+        <Route path="oportunidades" element={<Portal />} />
+        <Route path="oportunidades/:id" element={<OfertaPublica />} />
+        <Route path="oportunidades/:id/postular" element={<OfertaPublica postulando />} />
       </Route>
 
       {/* Vistas internas: requieren iniciar sesión */}
@@ -38,6 +44,13 @@ export default function App() {
           <Route path="solicitudes" element={<SolicitudesLista />} />
           <Route path="solicitudes/nueva" element={<SolicitudNueva />} />
           <Route path="solicitudes/:id" element={<SolicitudDetalle />} />
+
+          <Route element={<RutaPrivada rol="analista" />}>
+            <Route path="ofertas" element={<GestionOfertas />} />
+            <Route path="ofertas/nueva" element={<EdicionOferta />} />
+            <Route path="ofertas/:id/editar" element={<EdicionOferta />} />
+            <Route path="postulaciones" element={<GestionPostulaciones />} />
+          </Route>
 
           <Route path="*" element={<NoEncontrado />} />
         </Route>

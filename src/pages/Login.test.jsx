@@ -5,63 +5,74 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import Login from './Login';
 
-const RUTAS_V7 = { v7_startTransition: true, v7_relativeSplatPath: true };
+const usuario = { id: 1, nombre: 'Paula Herrera', email: 'paula.herrera@demo.cl', rol: 'analista' };
 
-function renderLogin() {
+function renderLogin(entrada = '/login') {
   return render(
-    <MemoryRouter initialEntries={['/login']} future={RUTAS_V7}>
+    <MemoryRouter initialEntries={[entrada]}>
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<p>Panel principal</p>} />
+          <Route path="/ofertas" element={<p>Administración de ofertas</p>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
   );
 }
 
-// Simula la respuesta del backend
 function respuestaApi(status, cuerpo) {
-  return vi.fn().mockResolvedValue({ ok: status < 400, status, json: async () => cuerpo });
+  return { ok: status < 400, status, json: async () => cuerpo };
 }
 
-//
-
+const sinSesion = () => respuestaApi(401, { error: 'Debes iniciar sesión.' });
 
 describe('Login', () => {
-  it('muestra errores si se envía vacío y no llama a la API', async () => {
-    const fetch = respuestaApi(200, {});
+  it('muestra errores si se envía vacío y solo consulta el perfil inicial', async () => {
+    const fetch = vi.fn().mockResolvedValue(sinSesion());
     vi.stubGlobal('fetch', fetch);
     renderLogin();
+    const user = userEvent.setup();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    await user.click(await screen.findByRole('button', { name: 'Ingresar' }));
 
     expect(screen.getByText('Ingresa tu correo.')).toBeInTheDocument();
     expect(screen.getByText('Ingresa tu contraseña.')).toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('muestra el mensaje del servidor cuando las credenciales son incorrectas', async () => {
-    vi.stubGlobal('fetch', respuestaApi(401, { error: 'Correo o contraseña incorrectos.' }));
+  it('muestra credenciales incorrectas y permite ver u ocultar la contraseña', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(sinSesion())
+      .mockResolvedValue(respuestaApi(401, { error: 'Correo o contraseña incorrectos.' })));
     renderLogin();
+    const user = userEvent.setup();
 
-    await userEvent.type(screen.getByLabelText('Correo'), 'paula.herrera@demo.cl');
-    await userEvent.type(screen.getByLabelText('Contraseña'), 'mala');
-    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    await user.type(await screen.findByLabelText('Correo'), usuario.email);
+    await user.type(screen.getByLabelText('Contraseña'), 'mala');
+    await user.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.');
   });
 
-  it('entra al panel y guarda la sesión cuando el login es correcto', async () => {
-    const usuario = { id: 1, nombre: 'Paula Herrera', email: 'paula.herrera@demo.cl', rol: 'analista' };
-    vi.stubGlobal('fetch', respuestaApi(200, { token: 'abc', usuario }));
+  it('regresa a una ruta privada tras iniciar sesión y deja el JWT a cargo de la cookie', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(sinSesion()).mockResolvedValue(respuestaApi(200, { usuario }));
+    vi.stubGlobal('fetch', fetch);
+    renderLogin({ pathname: '/login', state: { desde: '/ofertas' } });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Correo'), usuario.email);
+    await user.type(screen.getByLabelText('Contraseña'), 'Aqua2026');
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }));
+    expect(await screen.findByText('Administración de ofertas')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/auth/login', expect.objectContaining({ credentials: 'same-origin' }));
+    expect(localStorage.getItem('aquachile-sesion')).toBeNull();
+  });
+
+  it('restaura la sesión consultando el perfil', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuestaApi(200, usuario)));
     renderLogin();
-
-    await userEvent.type(screen.getByLabelText('Correo'), 'paula.herrera@demo.cl');
-    await userEvent.type(screen.getByLabelText('Contraseña'), 'Aqua2026');
-    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-
     expect(await screen.findByText('Panel principal')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('aquachile-sesion')).token).toBe('abc');
   });
 });
