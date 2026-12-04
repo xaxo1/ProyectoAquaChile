@@ -16,7 +16,7 @@ Lo que la comisión suele pedir en vivo: **mostrar el flujo, mostrar la base de 
 2. **Ensayo completo:** postular una vez con `armando.lacas67@gmail.com` y confirmar que llegan la confirmación a Armando y el aviso "Nuevo postulante" a Paula. Si Google estuvo más de 7 días en modo Prueba, repetir `npm run google:autorizar` y actualizar `GOOGLE_REFRESH_TOKEN` en Vercel.
 3. Dejar en el PC del presentador: el proyecto con `npm ci` hecho (para correr los tests y `db:ver`), el archivo [CV-Armando-Lacas.pdf](demo/CV-Armando-Lacas.pdf) a mano y las contraseñas de Paula y Camila.
 
-**Pestañas abiertas al empezar:** portal (`/oportunidades`), panel con la sesión de Paula iniciada, Swagger (`/api/docs/`), Gmail de Paula, Gmail de Armando, Google Calendar de Paula, el Table Editor de Supabase y una terminal en la carpeta del proyecto. Una ventana privada para el evaluador (Camila).
+**Pestañas abiertas al empezar:** portal (`/oportunidades`), panel con la sesión de Paula iniciada, Swagger (`/api/docs`), Gmail de Paula, Gmail de Armando, Google Calendar de Paula, el Table Editor de Supabase y una terminal en la carpeta del proyecto. Una ventana privada para el evaluador (Camila).
 
 **Plan B sin internet:** `npm run build` y `npm run start:demo` en el PC (base local con los mismos casos; cuentas `@demo.cl`, contraseña `Aqua2026`). Los correos quedan en cola en vez de enviarse.
 
@@ -50,7 +50,7 @@ Tablas para explicar: `usuarios` y `sesiones` (acceso), `ofertas`, `candidatos`,
 
 ## 3. Mostrar Swagger
 
-1. Abrir `/api/docs/`. Ejecutar **GET /publico/ofertas** sin sesión: 200, el portal es público. **GET /ofertas** (administración) sin sesión: **401**.
+1. Abrir `/api/docs`. Ejecutar **GET /publico/ofertas** sin sesión: 200, el portal es público. **GET /ofertas** (administración) sin sesión: **401**.
 2. Ejecutar **GET /auth/perfil** sin sesión: **401**.
 3. Ejecutar **POST /auth/login** con la cuenta de analista: el navegador guarda la cookie. Repetir **GET /auth/perfil**: 200.
 4. **POST /ofertas** con un cuerpo inválido (sin cargo): **400** con el detalle del error.

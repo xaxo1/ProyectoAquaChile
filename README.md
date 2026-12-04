@@ -4,6 +4,12 @@ Sistema de reclutamiento y selección de AquaChile: portal público de empleo, a
 
 ## Producción
 
+| Vista | Dirección |
+|---|---|
+| Portal público de empleo | [proyecto-aqua-chile-two.vercel.app/oportunidades](https://proyecto-aqua-chile-two.vercel.app/oportunidades) |
+| Panel interno | [proyecto-aqua-chile-two.vercel.app/login](https://proyecto-aqua-chile-two.vercel.app/login) |
+| Swagger UI | [proyecto-aqua-chile-two.vercel.app/api/docs](https://proyecto-aqua-chile-two.vercel.app/api/docs) |
+
 El sistema se despliega en **Vercel** con la base en **Supabase**. Sigue [DESPLIEGUE-VERCEL.md](docs/DESPLIEGUE-VERCEL.md): preparar Supabase y la cuenta de Paula desde un PC, importar el repositorio en Vercel y cargar las variables de entorno. Para la presentación, `npm run datos:presentacion` deja el panel con casos de ejemplo ([guion de 20 minutos](docs/DEMOSTRACION.md)).
 
 ## Instalación en un PC
@@ -22,7 +28,7 @@ npm start
 |---|---|
 | Portal público de empleo | [http://127.0.0.1:3001/oportunidades](http://127.0.0.1:3001/oportunidades) |
 | Panel interno | [http://127.0.0.1:3001/login](http://127.0.0.1:3001/login) |
-| Swagger UI | [http://127.0.0.1:3001/api/docs/](http://127.0.0.1:3001/api/docs/) |
+| Swagger UI | [http://127.0.0.1:3001/api/docs](http://127.0.0.1:3001/api/docs) |
 
 La base de datos se guarda en `.data/postgresql` (PostgreSQL embebido) y se conserva al reiniciar. Para usar PostgreSQL en Supabase u otro servidor, configura `DATABASE_URL` en `.env` antes de `npm run usuario:crear`.
 

@@ -63,7 +63,7 @@ describe('sesión y documentación', () => {
 
   it('sirve Swagger, la comprobación de base y los errores de HTTP', async () => {
     expect((await anonimo.get('/api/salud')).body).toEqual({ ok: true });
-    expect((await anonimo.get('/api/docs')).headers.location).toBe('/api/docs/');
+    expect((await anonimo.get('/api/docs')).text).toContain('SwaggerUIBundle');
     expect((await anonimo.get('/api/docs/')).text).toContain('SwaggerUIBundle');
     expect((await anonimo.get('/api/docs/assets/swagger-ui.css')).status).toBe(200);
     const spec = await anonimo.get('/api/openapi.json');

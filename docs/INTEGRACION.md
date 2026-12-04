@@ -57,7 +57,7 @@ erDiagram
 | `/api/usuarios/evaluadores` | Catálogo de profesionales para asignar |
 | `/api/salud` | Consulta efectiva a PostgreSQL |
 
-OpenAPI está en `/api/openapi.json`. Swagger UI está en `/api/docs/` e incluye parámetros, cuerpos de ejemplo y respuestas de validación y autorización. En Swagger, ejecuta el login usando una cuenta ficticia y realiza las peticiones en la misma pestaña para reutilizar la cookie.
+OpenAPI está en `/api/openapi.json`. Swagger UI está en `/api/docs` e incluye parámetros, cuerpos de ejemplo y respuestas de validación y autorización. En Swagger, ejecuta el login usando una cuenta ficticia y realiza las peticiones en la misma pestaña para reutilizar la cookie.
 
 El JWT HS256 dura ocho horas y contiene el identificador de usuario y el UUID de sesión. La cookie es `HttpOnly`, `SameSite=Strict` y en HTTPS de producción incluye `Secure`. Express valida firma, emisor, audiencia, vigencia y sesión activa en PostgreSQL. React restaura la sesión con `GET /api/auth/perfil` y el cierre revoca la sesión en PostgreSQL. Las contraseñas se guardan como hashes bcrypt.
 

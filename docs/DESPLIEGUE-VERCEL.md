@@ -5,7 +5,7 @@ En Vercel, React compilado (`dist/`) se publica como sitio estático y la API Ex
 | Pieza | Dónde queda |
 |---|---|
 | Portal, login y panel (React) | Archivos estáticos de Vercel |
-| API `/api/...` y Swagger `/api/docs/` | Función `api/index.js` |
+| API `/api/...` y Swagger `/api/docs` | Función `api/index.js` |
 | Datos, cuentas y CV | Supabase (PostgreSQL) |
 | Correos, Calendar y Drive | Cuenta Google del equipo (`paula.herrera.aqua@gmail.com`) |
 
@@ -58,7 +58,7 @@ npm run datos:presentacion   # opcional: cuentas del equipo, casos de ejemplo y 
 ## 4. Comprobar
 
 - `https://TU-PROYECTO.vercel.app/api/salud` → `{"ok":true}` (conexión a Supabase correcta).
-- `/oportunidades`, `/login` con la cuenta de Paula y `/api/docs/`.
+- `/oportunidades`, `/login` con la cuenta de Paula y `/api/docs`.
 - Una postulación de prueba con `armando.lacas67@gmail.com`: llega la confirmación a Armando y el aviso "Nuevo postulante" a Paula.
 
 Si `/api/salud` responde 500, revisa **Deployments → Logs** de la función: un mensaje "Configuración incompleta" indica la variable que falta; un error de certificado indica que `DATABASE_CA_CERT` no corresponde al proyecto.

@@ -30,12 +30,12 @@ app.get('/api/salud', async (req, res) => {
 });
 
 app.get('/api/openapi.json', (req, res) => res.json(openapi));
+// Responde con y sin "/" final: en Vercel la dirección terminada en "/" no llega a la API.
 app.get('/api/docs', (req, res) => {
-  if (!req.path.endsWith('/')) return res.redirect('/api/docs/');
   res.type('html').send(`<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>API AquaChile | Swagger UI</title><link rel="stylesheet" href="./assets/swagger-ui.css"></head>
-<body><div id="swagger-ui"></div><script src="./assets/swagger-ui-bundle.js"></script>
+<title>API AquaChile | Swagger UI</title><link rel="stylesheet" href="/api/docs/assets/swagger-ui.css"></head>
+<body><div id="swagger-ui"></div><script src="/api/docs/assets/swagger-ui-bundle.js"></script>
 <script>SwaggerUIBundle({url:'/api/openapi.json',dom_id:'#swagger-ui',validatorUrl:null})</script></body></html>`);
 });
 for (const archivo of ['swagger-ui.css', 'swagger-ui-bundle.js']) {
