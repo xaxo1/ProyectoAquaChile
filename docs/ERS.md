@@ -1,6 +1,6 @@
 # Especificación de Requisitos de Software (ERS)
 
-> **Documento histórico de la entrega anterior (EA2, octubre 2026).** Se conserva como registro del avance. Lo indicado aquí como pendiente (apoyo con IA, ampliación de pruebas, despliegue) ya fue resuelto en la EA3. La documentación vigente es el [documento técnico de integración](INTEGRACION.md), el [informe de pruebas](PRUEBAS.md) y el [manual de usuario](MANUAL-USUARIO.pdf).
+> **Documento histórico de la entrega anterior (EA2, octubre 2026).** Se conserva como registro del avance. Lo indicado aquí como pendiente (apoyo con IA, ampliación de pruebas, despliegue) ya fue resuelto en la EA3. La documentación vigente es el [documento técnico de integración](INTEGRACION.md) y el [informe de pruebas](PRUEBAS.md). El [manual de usuario](MANUAL-USUARIO.pdf) también corresponde a la EA2.
 
 ## Sistema de Gestión de Evaluaciones Psicolaborales | AquaChile
 

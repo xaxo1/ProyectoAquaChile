@@ -69,13 +69,13 @@ Para ejecutar Playwright, instala Chromium con `npx playwright install chromium`
 
 ## Documentación
 
-- [Manual de usuario con capturas](docs/MANUAL-USUARIO.pdf)
 - [Despliegue en Vercel con Supabase](docs/DESPLIEGUE-VERCEL.md)
 - [Documento técnico de integración](docs/INTEGRACION.md)
 - [Activación de Gmail, Google Calendar y Drive con las cuentas del equipo](docs/INTEGRACIONES.md)
 - [Informe de pruebas y evidencias](docs/PRUEBAS.md)
 - [Guion de presentación de 20 minutos](docs/DEMOSTRACION.md)
 - [Guía para la presentación: flujo, base de datos, Swagger, tests, JWT y backend](docs/GUIA-PRESENTACION.md)
+- [Manual de usuario de la EA2](docs/MANUAL-USUARIO.pdf), histórico: no incluye Equipo, Mi cuenta ni las preguntas según el CV
 
 El [repositorio GitHub del equipo](https://github.com/xaxo1/ProyectoAquaChile) es la referencia para el historial de aportes. Producción: Vercel + Supabase ([guía](docs/DESPLIEGUE-VERCEL.md)).
 
