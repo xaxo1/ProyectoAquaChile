@@ -1,20 +1,35 @@
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
+import { useAuth } from '../../context/AuthContext';
+import DocumentosDrive from '../../components/candidatos/DocumentosDrive';
 import PageHeader from '../../components/common/PageHeader';
 import NoEncontrado from '../../components/common/NoEncontrado';
 import EtapaBadge from '../../components/common/EtapaBadge';
 import ResultadoBadge from '../../components/common/ResultadoBadge';
 import AvisoExito from '../../components/common/AvisoExito';
-import { Cargando } from '../../components/common/EstadoCarga';
+import { Cargando, ErrorCarga } from '../../components/common/EstadoCarga';
 import { formatearFecha, nombreEvaluador } from '../../utils/formatters';
 
 export default function CandidatoDetalle() {
   const { id } = useParams();
   const location = useLocation();
-  const { obtenerCandidato, solicitudesDeCandidato, obtenerEvaluacionPorSolicitud, evaluadores, cargando } = useData();
+  const { usuario } = useAuth();
+  const { obtenerCandidato, solicitudesDeCandidato, obtenerEvaluacionPorSolicitud, evaluadores, cargando, error, cargarDatos } = useData();
 
-  if (cargando) return <Cargando />;
   const candidato = obtenerCandidato(id);
+  const ultimaRecarga = useRef(null);
+  const requiereRecarga = !candidato && !cargando && !error && ultimaRecarga.current !== id;
+  // El portal podría recibir una postulación después de que el analista abrió su sesión.
+  useEffect(() => {
+    if (requiereRecarga) {
+      ultimaRecarga.current = id;
+      cargarDatos();
+    }
+  }, [id, requiereRecarga, cargarDatos]);
+
+  if (cargando || requiereRecarga) return <Cargando />;
+  if (error) return <ErrorCarga mensaje={error} onReintentar={cargarDatos} />;
   if (!candidato) return <NoEncontrado />;
 
   const solicitudes = solicitudesDeCandidato(candidato.id);
@@ -93,6 +108,7 @@ export default function CandidatoDetalle() {
           </section>
         </div>
       </div>
+      {usuario?.rol === 'analista' && <DocumentosDrive key={candidato.id} id={candidato.id} />}
     </>
   );
 }

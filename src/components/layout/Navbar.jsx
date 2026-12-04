@@ -8,11 +8,29 @@ const ENLACES = [
   { to: '/candidatos', texto: 'Candidatos', icono: 'bi-people' },
   { to: '/solicitudes', texto: 'Solicitudes', icono: 'bi-clipboard2-check' },
 ];
+const ENLACES_ANALISTA = [
+  { to: '/ofertas', texto: 'Ofertas', icono: 'bi-briefcase' },
+  { to: '/postulaciones', texto: 'Postulaciones', icono: 'bi-file-earmark-person' },
+  { to: '/equipo', texto: 'Equipo', icono: 'bi-person-gear' },
+];
 
 export default function Navbar() {
   const [abierto, setAbierto] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const [errorSesion, setErrorSesion] = useState('');
   const { usuario, cerrarSesion } = useAuth();
   const cerrarMenu = () => setAbierto(false);
+  const enlaces = usuario?.rol === 'analista' ? [...ENLACES, ...ENLACES_ANALISTA] : ENLACES;
+  const salir = async () => {
+    setSaliendo(true);
+    setErrorSesion('');
+    try {
+      await cerrarSesion();
+    } catch (error) {
+      setErrorSesion(error.message);
+      setSaliendo(false);
+    }
+  };
 
   return (
     <nav className="navbar navbar-expand-lg aq-navbar" aria-label="Navegación principal">
@@ -38,33 +56,34 @@ export default function Navbar() {
 
         <div className={`collapse navbar-collapse ${abierto ? 'show' : ''}`} id="menu-principal">
           <ul className="navbar-nav ms-auto gap-lg-1">
-            {ENLACES.map((e) => (
+            {enlaces.map((e) => (
               <li className="nav-item" key={e.to}>
                 <NavLink className="nav-link" to={e.to} end={e.end} onClick={cerrarMenu}>
-                  <i className={`bi ${e.icono} me-2`} />
+                  <i className={`bi ${e.icono} me-2`} aria-hidden="true" />
                   {e.texto}
                 </NavLink>
               </li>
             ))}
             <li className="nav-item">
-              <Link className="nav-link aq-nav-publico" to="/postular" target="_blank" onClick={cerrarMenu}>
-                <i className="bi bi-box-arrow-up-right me-2" />
-                Formulario público
+              <Link className="nav-link aq-nav-publico" to="/oportunidades" target="_blank" rel="noopener" onClick={cerrarMenu}>
+                <i className="bi bi-box-arrow-up-right me-2" aria-hidden="true" />
+                Oportunidades
               </Link>
             </li>
           </ul>
 
           <div className="aq-usuario">
-            <span>
+            <Link to="/cuenta" className="aq-usuario__cuenta" title="Mi cuenta: cambiar contraseña" onClick={cerrarMenu}>
               {usuario?.nombre}
               <small>{ROLES[usuario?.rol]}</small>
-            </span>
-            <button type="button" className="btn btn-sm aq-btn-salir" onClick={() => cerrarSesion()}>
+            </Link>
+            <button type="button" className="btn btn-sm aq-btn-salir" onClick={salir} disabled={saliendo}>
               <i className="bi bi-box-arrow-right me-1" aria-hidden="true" />
-              Salir
+              {saliendo ? 'Saliendo…' : 'Salir'}
             </button>
           </div>
         </div>
+        {errorSesion && <p className="alert alert-danger w-100 my-2" role="alert">{errorSesion}</p>}
       </div>
     </nav>
   );

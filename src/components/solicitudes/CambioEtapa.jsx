@@ -15,7 +15,9 @@ export default function CambioEtapa({ solicitud, evaluacion, onCambiar }) {
   const indice = ETAPAS.findIndex((e) => e.id === solicitud.etapa);
   const anterior = ETAPAS[indice - 1];
   const siguiente = ETAPAS[indice + 1];
-  const bloqueo = siguiente ? validarCambioEtapa(solicitud, siguiente.id, evaluacion) : null;
+  const requiereHora = siguiente?.id === 'agendada' && solicitud.calendarioDisponible && !solicitud.horaEntrevista;
+  const bloqueo = siguiente ? validarCambioEtapa(solicitud, siguiente.id, evaluacion) ||
+    (requiereHora ? 'Indica la hora para enviar la invitación de Google Calendar.' : null) : null;
 
   const mover = async (etapa) => {
     setGuardando(true);
@@ -52,6 +54,7 @@ export default function CambioEtapa({ solicitud, evaluacion, onCambiar }) {
         className="form-control"
         placeholder="Ej: entrevista confirmada por correo"
         value={comentario}
+        maxLength={200}
         onChange={(e) => setComentario(e.target.value)}
       />
 

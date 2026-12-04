@@ -1,42 +1,47 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, guardarSesion, obtenerSesion, onSesionExpirada } from '../services/api';
+import { api, onSesionExpirada } from '../services/api';
 
-/**
- * Sesión del usuario. El backend entrega un token (JWT) al iniciar sesión
- * y se guarda en localStorage para no perder la sesión al recargar.
- */
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [sesion, setSesion] = useState(obtenerSesion);
+  const [usuario, setUsuario] = useState(null);
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
   const [aviso, setAviso] = useState('');
 
-  const cerrarSesion = (mensaje = '') => {
-    guardarSesion(null);
-    setSesion(null);
-    setAviso(mensaje);
-  };
-
   useEffect(() => {
-    onSesionExpirada(() => cerrarSesion('Tu sesión expiró. Vuelve a ingresar.'));
+    let activo = true;
+    api.perfil().then((perfil) => {
+      if (activo) setUsuario(perfil);
+    }).catch((error) => {
+      if (activo && error.status !== 401) setAviso(error.message);
+    }).finally(() => {
+      if (activo) setVerificandoSesion(false);
+    });
+    const desuscribir = onSesionExpirada(() => {
+      setUsuario(null);
+      setAviso('Tu sesión expiró. Vuelve a ingresar.');
+    });
+    return () => {
+      activo = false;
+      desuscribir();
+    };
   }, []);
 
   const iniciarSesion = async (email, password) => {
     const datos = await api.login({ email, password });
-    guardarSesion(datos);
-    setSesion(datos);
+    setUsuario(datos.usuario);
     setAviso('');
     return datos.usuario;
   };
 
-  const valor = {
-    usuario: sesion?.usuario ?? null,
-    autenticado: Boolean(sesion?.token),
-    esEvaluador: sesion?.usuario?.rol === 'evaluador',
-    aviso,
-    iniciarSesion,
-    cerrarSesion,
+  const cerrarSesion = async () => {
+    await api.logout();
+    setUsuario(null);
+    setAviso('');
   };
+
+  const valor = { usuario, verificandoSesion, autenticado: Boolean(usuario),
+    esEvaluador: usuario?.rol === 'evaluador', aviso, iniciarSesion, cerrarSesion };
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }

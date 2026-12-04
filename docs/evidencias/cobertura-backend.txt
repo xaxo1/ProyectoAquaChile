@@ -1,0 +1,56 @@
+
+> aquachile-evaluacion-psicolaboral@1.0.0 coverage:backend
+> npm run test:backend -- --coverage
+
+
+> aquachile-evaluacion-psicolaboral@1.0.0 test:backend
+> vitest run --config vitest.backend.config.js --configLoader native --coverage
+
+
+ RUN  v4.1.12 /home/user/ea3/ProyectoAquaChile-entrega-ea3-aquachile
+      Coverage enabled with v8
+
+
+ Test Files  8 passed (8)
+      Tests  79 passed (79)
+   Start at  02:05:00
+   Duration  12.77s (transform 649ms, setup 0ms, import 4.92s, tests 27.61s, environment 1ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   93.84 |    83.77 |   95.93 |   96.08 |                   
+ server            |   92.85 |    74.57 |    98.7 |   94.41 |                   
+  app.js           |      90 |    58.33 |    87.5 |   95.12 | 76-77             
+  db.js            |    60.6 |       50 |     100 |      64 | 32-42             
+  ...Entrevista.js |     100 |       75 |     100 |     100 | ...93,203,214-236 
+ server/db         |   97.22 |    96.29 |   93.33 |   96.77 |                   
+  preparar.js      |   97.22 |    96.29 |   93.33 |   96.77 | 22-23             
+ server/middleware |     100 |    96.29 |     100 |     100 |                   
+  auth.js          |     100 |    96.29 |     100 |     100 | 12                
+ server/routes     |   99.27 |    89.66 |     100 |   99.71 |                   
+  auth.js          |     100 |    88.88 |     100 |     100 | 11,27             
+  candidatos.js    |     100 |       80 |     100 |     100 | 23-24,62,73       
+  documentos.js    |     100 |    93.33 |     100 |     100 | 28                
+  ofertas.js       |     100 |    94.73 |     100 |     100 | 59,90             
+  postulaciones.js |   98.86 |    94.11 |     100 |     100 | 37-39             
+  solicitudes.js   |   98.41 |    88.28 |     100 |   99.09 | 159               
+  usuarios.js      |     100 |    83.33 |     100 |     100 | 25                
+ server/services   |   88.79 |    81.06 |   88.88 |   93.21 |                   
+  agenda.js        |   90.74 |    85.71 |     100 |   93.18 | 25-26,53          
+  avisos.js        |     100 |     92.3 |     100 |     100 | 6                 
+  ...nicaciones.js |   87.36 |    86.81 |      95 |   94.93 | 21,89-90,167      
+  documentos.js    |   90.69 |    77.77 |     100 |     100 | 62,66,77-80       
+  integraciones.js |     100 |     87.5 |     100 |     100 | 6                 
+  outbox.js        |   68.75 |    86.66 |      60 |   65.51 | 70-80             
+  supabase.js      |    92.3 |     90.9 |      50 |     100 | 16                
+  textoPdf.js      |   90.37 |     74.7 |   85.71 |   94.68 | ...,77-80,112-113 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.84% ( 1190/1268 )
+Branches     : 83.77% ( 661/789 )
+Functions    : 95.93% ( 236/246 )
+Lines        : 96.08% ( 1006/1047 )
+================================================================================

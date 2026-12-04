@@ -1,45 +1,62 @@
 {
   "name": "aquachile-evaluacion-psicolaboral",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm:server\" \"npm:client\"",
-    "client": "vite",
-    "server": "node --watch server/index.js",
-    "build": "vite build",
+    "client": "vite --configLoader native",
+    "server": "node --watch server/index.js --demo",
+    "configurar": "node scripts/configurar.js",
+    "build": "vite build --configLoader native && node scripts/copiar-swagger.js",
     "start": "node server/index.js",
+    "start:demo": "node server/index.js --demo",
     "db:init": "node server/db/init.js",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "db:demo": "node server/db/init.js --demo",
+    "datos:presentacion": "node scripts/presentacion.js",
+    "db:ver": "node scripts/ver-base.js",
+    "usuario:crear": "node scripts/usuario.js",
+    "usuario:restablecer": "node scripts/usuario.js --restablecer",
+    "google:autorizar": "node scripts/autorizar-google.js",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "vitest run --config vitest.frontend.config.js --configLoader native",
+    "test:backend": "vitest run --config vitest.backend.config.js --configLoader native",
+    "coverage": "npm run coverage:frontend && npm run coverage:backend",
+    "coverage:frontend": "npm run test:frontend -- --coverage",
+    "coverage:backend": "npm run test:backend -- --coverage",
+    "test:e2e": "node scripts/demo-e2e.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@fontsource/encode-sans": "^5.3.0",
     "bcryptjs": "^2.4.3",
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.11.3",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
     "pg": "^8.13.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "react-router-dom": "^7.18.7",
+    "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
-    "@vitejs/plugin-react": "^4.3.1",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "concurrently": "^9.1.2",
     "jsdom": "^25.0.1",
+    "playwright": "^1.65.1",
     "supertest": "^7.0.0",
-    "vite": "^5.4.8",
-    "vitest": "^2.1.9"
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   }
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { tieneErrores, validarLogin } from '../utils/validaciones';
+import { Cargando } from '../components/common/EstadoCarga';
 
 export default function Login() {
-  const { autenticado, iniciarSesion, aviso } = useAuth();
-  const navigate = useNavigate();
+  const { autenticado, verificandoSesion, iniciarSesion, aviso } = useAuth();
   const location = useLocation();
 
   const [form, setForm] = useState({ email: '', password: '' });
@@ -14,7 +14,8 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
   const [errorApi, setErrorApi] = useState('');
 
-  if (autenticado) return <Navigate to="/" replace />;
+  if (verificandoSesion) return <div className="aq-panel aq-formulario"><Cargando texto="Verificando sesión…" /></div>;
+  if (autenticado) return <Navigate to={location.state?.desde ?? '/'} replace />;
 
   const errores = validarLogin(form);
   const mostrarError = (campo) => enviado && errores[campo];
@@ -30,7 +31,6 @@ export default function Login() {
     setErrorApi('');
     try {
       await iniciarSesion(form.email.trim(), form.password);
-      navigate(location.state?.desde ?? '/', { replace: true });
     } catch (err) {
       setErrorApi(err.message);
       setCargando(false);
@@ -95,7 +95,7 @@ export default function Login() {
         </div>
 
         <p className="text-center mt-3 small">
-          ¿Necesitas solicitar una evaluación? <Link to="/postular">Ir al formulario público</Link>
+          <Link to="/oportunidades">Ver oportunidades laborales</Link>
         </p>
       </div>
     </div>

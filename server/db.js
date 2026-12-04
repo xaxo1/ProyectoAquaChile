@@ -1,19 +1,52 @@
-import pg from 'pg';
 import 'dotenv/config';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { crearPoolSupabase } from './services/supabase.js';
 
-// Las columnas DATE se devuelven como texto 'YYYY-MM-DD' para evitar
-// desfases de zona horaria al convertirlas a Date.
-pg.types.setTypeParser(1082, (valor) => valor);
+const parseFecha = (valor) => valor;
+const pool = crearPoolSupabase(process.env.DATABASE_URL);
+let local;
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.warn('Falta DATABASE_URL en el archivo .env');
+async function abrirLocal() {
+  const dir = process.env.DB_LOCAL_DIR || './.data/postgresql';
+  if (dir !== 'memory://') await mkdir(path.resolve(dir), { recursive: true });
+  // Se carga solo si no hay DATABASE_URL: en Vercel nunca se usa la base embebida.
+  const { PGlite } = await import('@electric-sql/pglite');
+  return PGlite.create(dir, { parsers: { 1082: parseFecha } });
 }
 
-export const pool = new pg.Pool({
-  connectionString: url,
-  // Neon y Render exigen SSL; en una base local no se usa.
-  ssl: url && !/localhost|127\.0\.0\.1/.test(url) ? { rejectUnauthorized: false } : false,
-});
+const postgresLocal = () => (local ??= abrirLocal());
 
-export const query = (texto, valores) => pool.query(texto, valores);
+export async function query(texto, valores) {
+  if (pool) return pool.query(texto, valores);
+  return (await postgresLocal()).query(texto, valores);
+}
+
+export async function ejecutarSchema(sql) {
+  if (pool) return pool.query(sql);
+  return (await postgresLocal()).exec(sql);
+}
+
+export async function transaccion(operacion) {
+  if (!pool) return (await postgresLocal()).transaction((tx) => operacion(tx.query.bind(tx)));
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+    const resultado = await operacion(cliente.query.bind(cliente));
+    await cliente.query('COMMIT');
+    return resultado;
+  } catch (error) {
+    await cliente.query('ROLLBACK');
+    throw error;
+  } finally {
+    cliente.release();
+  }
+}
+
+export async function cerrarDb() {
+  if (pool) return pool.end();
+  if (local) {
+    await (await local).close();
+    local = undefined;
+  }
+}

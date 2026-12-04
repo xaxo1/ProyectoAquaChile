@@ -1,13 +1,6 @@
 -- Modelo de datos del MVP (PostgreSQL)
--- Se ejecuta con: npm run db:init  (borra y vuelve a crear las tablas)
-
-DROP TABLE IF EXISTS historial_etapas;
-DROP TABLE IF EXISTS evaluaciones;
-DROP TABLE IF EXISTS solicitudes;
-DROP TABLE IF EXISTS candidatos;
-DROP TABLE IF EXISTS usuarios;
-
-CREATE TABLE usuarios (
+-- Se puede ejecutar nuevamente sin reemplazar los datos existentes.
+CREATE TABLE IF NOT EXISTS usuarios (
   id            SERIAL PRIMARY KEY,
   nombre        VARCHAR(100) NOT NULL,
   email         VARCHAR(120) NOT NULL UNIQUE,
@@ -15,7 +8,7 @@ CREATE TABLE usuarios (
   rol           VARCHAR(20)  NOT NULL CHECK (rol IN ('analista', 'evaluador'))
 );
 
-CREATE TABLE candidatos (
+CREATE TABLE IF NOT EXISTS candidatos (
   id             SERIAL PRIMARY KEY,
   nombre         VARCHAR(100) NOT NULL,
   email          VARCHAR(120) NOT NULL,
@@ -27,7 +20,7 @@ CREATE TABLE candidatos (
   fecha_registro DATE         NOT NULL DEFAULT CURRENT_DATE
 );
 
-CREATE TABLE solicitudes (
+CREATE TABLE IF NOT EXISTS solicitudes (
   id               SERIAL PRIMARY KEY,
   candidato_id     INTEGER      NOT NULL REFERENCES candidatos(id) ON DELETE CASCADE,
   cargo            VARCHAR(100) NOT NULL,
@@ -42,7 +35,7 @@ CREATE TABLE solicitudes (
   observaciones    TEXT         NOT NULL DEFAULT ''
 );
 
-CREATE TABLE evaluaciones (
+CREATE TABLE IF NOT EXISTS evaluaciones (
   id               SERIAL PRIMARY KEY,
   solicitud_id     INTEGER     NOT NULL UNIQUE REFERENCES solicitudes(id) ON DELETE CASCADE,
   fecha_evaluacion DATE        NOT NULL,
@@ -51,7 +44,7 @@ CREATE TABLE evaluaciones (
   estado           VARCHAR(20) NOT NULL DEFAULT 'En proceso' CHECK (estado IN ('En proceso', 'Finalizada'))
 );
 
-CREATE TABLE historial_etapas (
+CREATE TABLE IF NOT EXISTS historial_etapas (
   id           SERIAL PRIMARY KEY,
   solicitud_id INTEGER     NOT NULL REFERENCES solicitudes(id) ON DELETE CASCADE,
   etapa        VARCHAR(20) NOT NULL,
@@ -59,3 +52,13 @@ CREATE TABLE historial_etapas (
   comentario   VARCHAR(200) NOT NULL DEFAULT '',
   usuario      VARCHAR(100) NOT NULL DEFAULT ''
 );
+
+-- Solo se aplica al crear una base vacía.
+CREATE INDEX IF NOT EXISTS solicitudes_candidato_idx ON solicitudes(candidato_id);
+CREATE INDEX IF NOT EXISTS historial_solicitud_idx ON historial_etapas(solicitud_id);
+
+ALTER TABLE usuarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE candidatos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE solicitudes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE evaluaciones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE historial_etapas ENABLE ROW LEVEL SECURITY;

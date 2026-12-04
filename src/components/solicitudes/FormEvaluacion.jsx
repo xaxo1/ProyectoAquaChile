@@ -93,7 +93,7 @@ export default function FormEvaluacion({ solicitud, evaluacion, puedeEditar, onG
         </div>
         <div className="col-12">
           <label htmlFor="ev-obs" className="form-label">Observaciones de la entrevista</label>
-          <textarea id="ev-obs" name="observaciones" rows="4" className={clase('observaciones')} value={form.observaciones} onChange={cambiar} />
+          <textarea id="ev-obs" name="observaciones" rows="4" className={clase('observaciones')} maxLength={5000} value={form.observaciones} onChange={cambiar} />
           <div className="invalid-feedback">{errores.observaciones}</div>
           <div className="form-text">{form.observaciones.trim().length} caracteres (mínimo 20)</div>
         </div>
