@@ -1,5 +1,7 @@
 # Avance: MVP Evaluación Psicolaboral AquaChile
 
+> **Documento histórico de la entrega anterior (EA2, octubre 2026).** Se conserva como registro del avance. Lo indicado aquí como pendiente (apoyo con IA, ampliación de pruebas, despliegue) ya fue resuelto en la EA3. La documentación vigente es el [documento técnico de integración](INTEGRACION.md), el [informe de pruebas](PRUEBAS.md) y el [manual de usuario](MANUAL-USUARIO.pdf).
+
 **Asignatura:** DSY1104 Desarrollo Full Stack II, Duoc UC
 **Contraparte:** AquaChile, área de Reclutamiento y Selección
 **Fecha del avance:** 30/10/2026 (entrega AquaChile 1/2)

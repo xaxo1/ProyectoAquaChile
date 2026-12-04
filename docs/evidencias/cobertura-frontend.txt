@@ -7,20 +7,20 @@
 > vitest run --config vitest.frontend.config.js --configLoader native --coverage
 
 
- RUN  v4.1.12 ProyectoAquaChile
+ RUN  v4.1.12 /home/user/ea3/ProyectoAquaChile-entrega-ea3-aquachile
       Coverage enabled with v8
 
 
  Test Files  8 passed (8)
-      Tests  77 passed (77)
-   Start at  20:15:30
-   Duration  17.40s (transform 960ms, setup 4.06s, import 2.10s, tests 17.13s, environment 6.72s)
+      Tests  82 passed (82)
+   Start at  02:04:51
+   Duration  8.09s (transform 716ms, setup 1.27s, import 1.21s, tests 7.40s, environment 2.77s)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   95.22 |    86.87 |   97.27 |   97.66 |                   
+All files          |   95.41 |    87.21 |   97.48 |   97.91 |                   
  ...nts/candidatos |   95.83 |    80.55 |     100 |    97.5 |                   
   ...ntosDrive.jsx |   95.23 |    78.12 |     100 |   97.14 | 45                
  ...ponents/common |   88.23 |    76.92 |   88.88 |   85.71 |                   
@@ -31,6 +31,8 @@ All files          |   95.22 |    86.87 |   97.27 |   97.66 |
   ...esultados.jsx |      50 |       25 |      25 |      50 | 23-32             
   ...troRapido.jsx |     100 |    88.57 |     100 |     100 | 43,75-86          
   ...ineEtapas.jsx |     100 |     62.5 |     100 |     100 | 14-16,23          
+ .../postulaciones |     100 |    86.95 |     100 |     100 |                   
+  PreguntasCv.jsx  |     100 |    86.95 |     100 |     100 | 60-68             
  ...ts/solicitudes |   98.75 |    89.88 |     100 |    98.7 |                   
   ...Solicitud.jsx |     100 |       85 |     100 |     100 | 13-29             
   CambioEtapa.jsx  |     100 |       92 |     100 |     100 | 18,20             
@@ -45,28 +47,31 @@ All files          |   95.22 |    86.87 |   97.27 |   97.66 |
   ...toDetalle.jsx |   81.81 |    68.18 |     100 |   89.47 | 26-27             
   ...oFormPage.jsx |   94.87 |    93.54 |     100 |     100 | 33-34             
   ...atosLista.jsx |      95 |       75 |     100 |     100 | 23,98             
- src/pages/ofertas |   97.72 |    92.35 |   97.82 |   98.07 |                   
+ src/pages/cuenta  |     100 |    88.63 |     100 |     100 |                   
+  Equipo.jsx       |     100 |     87.5 |     100 |     100 | 44-49,98          
+  MiCuenta.jsx     |     100 |       90 |     100 |     100 | 42,60             
+ src/pages/ofertas |   97.76 |     93.2 |   97.91 |   98.11 |                   
   ...onOfertas.jsx |   97.29 |    96.15 |     100 |   98.48 | 26                
-  ...ulaciones.jsx |   94.11 |       80 |      90 |   94.11 | 28,92             
+  ...ulaciones.jsx |   94.59 |    85.71 |   91.66 |   94.59 | 30,99             
   ...taPublica.jsx |     100 |    93.54 |     100 |     100 | 21,124            
   Portal.jsx       |     100 |    94.44 |     100 |     100 | 19                
  ...es/solicitudes |   90.21 |    71.42 |     100 |   97.56 |                   
   ...udDetalle.jsx |    91.3 |     87.5 |     100 |     100 | 34-36,47,59       
   ...itudNueva.jsx |   88.09 |    57.57 |     100 |   94.59 | 74-75             
   ...udesLista.jsx |   92.59 |    66.66 |     100 |     100 | 19-28,81          
- src/services      |   98.52 |     90.9 |   93.33 |     100 |                   
-  api.js           |   98.11 |    94.44 |    92.1 |     100 | 32                
+ src/services      |   98.61 |     90.9 |   93.87 |     100 |                   
+  api.js           |   98.24 |    94.44 |   92.85 |     100 | 32                
   useConsulta.js   |     100 |       75 |     100 |     100 | 11                
- src/utils         |   91.38 |    89.18 |   97.95 |   95.94 |                   
+ src/utils         |   90.98 |    89.14 |   98.07 |   96.47 |                   
   dashboard.js     |   98.07 |    89.58 |     100 |     100 | 18-21,37,47,60    
   formatters.js    |   89.47 |    91.66 |      90 |   93.33 | 28                
-  reclutamiento.js |   88.88 |       90 |     100 |     100 | 25,42,45          
-  validaciones.js  |   88.11 |    87.06 |     100 |   92.85 | 61,74,82,85,88    
+  reclutamiento.js |   88.88 |       90 |     100 |     100 | 26,43,46          
+  validaciones.js  |   88.23 |     87.5 |     100 |   94.56 | ...06,114,117,120 
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 95.22% ( 1018/1069 )
-Branches     : 86.87% ( 715/823 )
-Functions    : 97.27% ( 321/330 )
-Lines        : 97.66% ( 878/899 )
+Statements   : 95.41% ( 1145/1200 )
+Branches     : 87.21% ( 812/931 )
+Functions    : 97.48% ( 349/358 )
+Lines        : 97.91% ( 988/1009 )
 ================================================================================
