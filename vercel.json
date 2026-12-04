@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "excludeFiles": "{dist/**,node_modules/@electric-sql/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:ruta*",
+      "destination": "/api"
+    },
+    {
+      "source": "/:ruta((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/integraciones/procesar",
+      "schedule": "17 11 * * *"
+    }
+  ]
+}
