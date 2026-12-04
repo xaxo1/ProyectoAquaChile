@@ -37,6 +37,38 @@ export function validarLogin(datos) {
   return errores;
 }
 
+// Contraseña de cuentas internas: 8 a 72 caracteres (límite de bcrypt), con letras y números.
+export function errorPassword(password) {
+  if (typeof password !== 'string' || !password) return 'Ingresa una contraseña.';
+  if (password.length < 8) return 'Usa al menos 8 caracteres.';
+  if (password.length > 72) return 'Usa una contraseña de hasta 72 caracteres.';
+  if (!/\p{L}/u.test(password) || !/\d/.test(password)) return 'Combina letras y números.';
+  return '';
+}
+
+export function validarUsuario(datos) {
+  const errores = {};
+  const nombre = texto(datos.nombre);
+  if (nombre.length < 3) errores.nombre = 'Ingresa el nombre completo.';
+  else if (nombre.length > 100 || !REGEX_NOMBRE.test(nombre)) errores.nombre = 'Usa solo letras y espacios, hasta 100 caracteres.';
+  const email = texto(datos.email);
+  if (!email) errores.email = 'Ingresa el correo.';
+  else if (email.length > 120 || !REGEX_EMAIL.test(email)) errores.email = 'El correo no tiene un formato válido.';
+  if (!['analista', 'evaluador'].includes(datos.rol)) errores.rol = 'Selecciona un rol.';
+  const password = errorPassword(datos.password);
+  if (password) errores.password = password;
+  return errores;
+}
+
+export function validarCambioPassword(datos) {
+  const errores = {};
+  if (typeof datos.actual !== 'string' || !datos.actual) errores.actual = 'Ingresa tu contraseña actual.';
+  const nueva = errorPassword(datos.nueva);
+  if (nueva) errores.nueva = nueva;
+  else if (datos.nueva === datos.actual) errores.nueva = 'La nueva contraseña debe ser distinta de la actual.';
+  return errores;
+}
+
 export function validarCandidato(datos) {
   const errores = {};
   const nombre = texto(datos.nombre);

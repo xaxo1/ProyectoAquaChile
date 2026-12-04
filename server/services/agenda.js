@@ -45,7 +45,10 @@ export async function confirmarCalendario(ejecutar, solicitud, { eventoNuevo = f
   );
   if (!horario?.hora) return;
   const fecha = solicitud.fechaEntrevista;
-  const participantes = [horario.analista_email, horario.evaluador_email, horario.candidato_email];
+  // Con CORREO_EQUIPO, el equipo recibe la invitación en su correo real en vez de las cuentas internas
+  const equipo = process.env.CORREO_EQUIPO;
+  const participantes = equipo ? [equipo, horario.candidato_email]
+    : [horario.analista_email, horario.evaluador_email, horario.candidato_email];
   if (!fecha || participantes.some((email) => !REGEX_EMAIL.test(email ?? ''))) {
     throw new ErrorHttp(400, 'La invitación necesita fecha y correos válidos del postulante, evaluador y analista.');
   }

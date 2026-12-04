@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
 import { crearPoolSupabase } from './services/supabase.js';
 
 const parseFecha = (valor) => valor;
@@ -11,6 +10,8 @@ let local;
 async function abrirLocal() {
   const dir = process.env.DB_LOCAL_DIR || './.data/postgresql';
   if (dir !== 'memory://') await mkdir(path.resolve(dir), { recursive: true });
+  // Se carga solo si no hay DATABASE_URL: en Vercel nunca se usa la base embebida.
+  const { PGlite } = await import('@electric-sql/pglite');
   return PGlite.create(dir, { parsers: { 1082: parseFecha } });
 }
 

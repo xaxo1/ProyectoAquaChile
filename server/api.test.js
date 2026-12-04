@@ -103,7 +103,7 @@ describe('ofertas, postulaciones, CV y evaluación', () => {
     expect((await anonimo.post('/api/postulaciones').send({ ofertaId: id })).body.errores.cv).toBeDefined();
     expect((await postulacion(id, pdf, 'cv.txt')).status).toBe(400);
     expect((await postulacion(id, Buffer.from('no es PDF'))).status).toBe(400);
-    expect((await postulacion(id, Buffer.alloc(5 * 1024 * 1024 + 2))).status).toBe(413);
+    expect((await postulacion(id, Buffer.alloc(4 * 1024 * 1024 + 2))).status).toBe(413);
 
     const solicitudCv = await postulacion(id);
     expect(solicitudCv.status).toBe(201);

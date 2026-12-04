@@ -2,7 +2,8 @@ import { FAMILIAS_CARGO } from '../data/catalogos.js';
 import { validarCandidato } from './validaciones.js';
 
 export const MODALIDADES = ['Presencial', 'Híbrida', 'Remota'];
-export const MAX_CV_BYTES = 5 * 1024 * 1024;
+// 4 MB: Vercel acepta peticiones de hasta 4,5 MB en total (archivo + formulario).
+export const MAX_CV_BYTES = 4 * 1024 * 1024;
 
 export const CAMPOS_OFERTA = [
   { campo: 'cargo', etiqueta: 'Cargo', limite: 100 },
@@ -39,7 +40,7 @@ export function validarPostulante(datos) {
 
 export function validarCv(archivo) {
   if (!archivo) return 'Adjunta tu CV en PDF.';
-  if (archivo.size < 1 || archivo.size > MAX_CV_BYTES) return 'El archivo debe pesar entre 1 byte y 5 MB.';
+  if (archivo.size < 1 || archivo.size > MAX_CV_BYTES) return 'El archivo debe pesar entre 1 byte y 4 MB.';
   const nombre = archivo.originalname ?? archivo.name;
   const tipo = archivo.mimetype ?? archivo.type;
   if (!/\.pdf$/i.test(nombre) || (tipo && tipo !== 'application/pdf')) return 'El CV debe ser un archivo PDF.';

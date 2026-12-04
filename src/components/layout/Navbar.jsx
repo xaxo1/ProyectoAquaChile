@@ -11,6 +11,7 @@ const ENLACES = [
 const ENLACES_ANALISTA = [
   { to: '/ofertas', texto: 'Ofertas', icono: 'bi-briefcase' },
   { to: '/postulaciones', texto: 'Postulaciones', icono: 'bi-file-earmark-person' },
+  { to: '/equipo', texto: 'Equipo', icono: 'bi-person-gear' },
 ];
 
 export default function Navbar() {
@@ -72,10 +73,10 @@ export default function Navbar() {
           </ul>
 
           <div className="aq-usuario">
-            <span>
+            <Link to="/cuenta" className="aq-usuario__cuenta" title="Mi cuenta: cambiar contraseña" onClick={cerrarMenu}>
               {usuario?.nombre}
               <small>{ROLES[usuario?.rol]}</small>
-            </span>
+            </Link>
             <button type="button" className="btn btn-sm aq-btn-salir" onClick={salir} disabled={saliendo}>
               <i className="bi bi-box-arrow-right me-1" aria-hidden="true" />
               {saliendo ? 'Saliendo…' : 'Salir'}

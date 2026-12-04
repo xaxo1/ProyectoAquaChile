@@ -5,9 +5,10 @@ import { Cargando, ErrorCarga } from '../../components/common/EstadoCarga';
 import { useData } from '../../context/DataContext';
 import { api } from '../../services/api';
 import { useConsulta } from '../../services/useConsulta';
+import PreguntasCv from '../../components/postulaciones/PreguntasCv';
 
 const fecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short' });
-const estadoCorreo = { pendiente: 'En cola', procesando: 'Enviando', enviado: 'Aceptado por Resend', fallo: 'Fallo de envío' };
+const estadoCorreo = { pendiente: 'En cola', procesando: 'Enviando', enviado: 'Enviado', fallo: 'Fallo de envío' };
 
 export default function GestionPostulaciones() {
   const { datos: postulaciones, error, cargando, recargar } = useConsulta(api.listarPostulaciones);
@@ -16,6 +17,7 @@ export default function GestionPostulaciones() {
   const [ocupada, setOcupada] = useState(null);
   const [errorAccion, setErrorAccion] = useState('');
   const [confirmarCv, setConfirmarCv] = useState(null);
+  const [preguntasDe, setPreguntasDe] = useState(null);
 
   const actualizarAviso = async (postulacion, accion) => {
     setOcupada(postulacion.id);
@@ -78,10 +80,15 @@ export default function GestionPostulaciones() {
                         <a className="btn btn-sm btn-outline-primary" href={`/api/gestion/postulaciones/${p.id}/cv`} download={p.nombreCv}>
                           <i className="bi bi-download me-1" aria-hidden="true" />Descargar CV
                         </a>
+                        <button type="button" className="btn btn-sm btn-outline-secondary d-block mt-1"
+                          onClick={() => setPreguntasDe(p)}>
+                          <i className="bi bi-stars me-1" aria-hidden="true" />Preguntas con IA según CV
+                        </button>
                         <small className="d-block text-body-secondary mt-1 aq-carpeta">Carpeta {p.carpeta}</small>
                       </td>
                       <td>
-                        {p.correoDisponible === false && <small className="d-block text-body-secondary">Resend sin configurar</small>}
+                        {p.correoDisponible === false && <small className="d-block text-body-secondary">Correo sin configurar (quedan en cola)</small>}
+                        {p.correoDisponible && p.proveedorCorreo && <small className="d-block text-body-secondary">Envío por {p.proveedorCorreo}</small>}
                         {p.correoRecepcion && <small className="d-block">Recepción: {estadoCorreo[p.correoRecepcion]}</small>}
                         {p.correoRecepcion === 'fallo' && <button type="button" className="btn btn-sm btn-outline-secondary mt-1"
                           disabled={ocupada !== null} onClick={() => actualizarAviso(p, api.reintentarRecepcion)}>Reintentar recepción</button>}
@@ -105,6 +112,7 @@ export default function GestionPostulaciones() {
           )}
         </section>
       )}
+      {preguntasDe && <PreguntasCv postulacion={preguntasDe} onCerrar={() => setPreguntasDe(null)} />}
     </>
   );
 }

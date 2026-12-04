@@ -24,3 +24,17 @@ export async function avisarEvaluacionFinalizada(ejecutar, solicitud) {
     'Evaluación finalizada | AquaChile',
     `La solicitud de evaluación ${solicitud.id} para el cargo de ${solicitud.cargo} quedó finalizada. Puedes consultar el seguimiento en el panel interno de AquaChile.`);
 }
+
+// Aviso interno: llega al correo del equipo (el mismo donde se agendan las entrevistas).
+// No adjunta el CV; el equipo lo revisa en el panel privado.
+export function avisarNuevoPostulanteEquipo(ejecutar, { id, nombre, email, telefono, cargo }, env = process.env) {
+  const destino = env.CORREO_EQUIPO || env.GMAIL_REMITENTE;
+  const origen = env.APP_ORIGIN || (env.VERCEL_PROJECT_PRODUCTION_URL && 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL)
+    || 'http://127.0.0.1:' + (env.PORT || 3001);
+  const panel = origen + '/postulaciones';
+  return encolarAviso(ejecutar, 'correo:equipo:postulacion:' + id, destino,
+    `Nuevo postulante: ${nombre} · ${cargo} | AquaChile`,
+    `Se recibió una nueva postulación en el portal de AquaChile.\n\nFolio: ${id}\nPostulante: ${nombre}\n` +
+    `Correo: ${email}\nTeléfono: ${telefono}\nOferta: ${cargo}\n\nEl CV quedó guardado en su carpeta privada. ` +
+    `Revísalo en el panel interno: ${panel}\n\nAviso automático del sistema de Reclutamiento y Selección.`);
+}

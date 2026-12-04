@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 const RESEND = 'https://api.resend.com/emails';
+const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 const GOOGLE_API = 'https://www.googleapis.com';
 const drive = GOOGLE_API + '/drive/v3/files';
@@ -16,13 +17,36 @@ function credencialesGoogle(env, calendario = false) {
 }
 
 export function configuracionIntegraciones(env = process.env) {
-  if (env === process.env && process.argv.includes('--demo')) return { correo: false, calendario: false, drive: false };
+  if (env === process.env && process.argv.includes('--demo')) {
+    return { correo: false, calendario: false, drive: false, proveedorCorreo: null };
+  }
   const completa = ({ id, secreto, token }) => Boolean(id && secreto && token);
+  const resend = Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL);
+  // Gmail usa la misma autorización OAuth de Google que Drive (permiso gmail.send)
+  const gmail = Boolean(env.GMAIL_REMITENTE && completa(credencialesGoogle(env)));
   return {
-    correo: Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL),
+    proveedorCorreo: resend ? 'Resend' : gmail ? 'Gmail' : null,
+    correo: resend || gmail,
     calendario: Boolean(env.GOOGLE_CALENDAR_ID && completa(credencialesGoogle(env, true))),
     drive: completa(credencialesGoogle(env)),
   };
+}
+
+// Mensaje MIME en UTF-8 codificado en base64url, como lo pide la API de Gmail
+export function mensajeGmail(remitente, destinatario, asunto, texto) {
+  const encabezado = (valor) => '=?UTF-8?B?' + Buffer.from(valor, 'utf8').toString('base64') + '?=';
+  const limpio = (valor) => String(valor).replace(/[\r\n]/g, ' ');
+  const mime = [
+    'From: ' + encabezado('AquaChile Reclutamiento') + ' <' + limpio(remitente) + '>',
+    'To: ' + limpio(destinatario),
+    'Subject: ' + encabezado(limpio(asunto)),
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(texto, 'utf8').toString('base64'),
+  ].join('\r\n');
+  return Buffer.from(mime, 'utf8').toString('base64url');
 }
 
 export class ErrorProveedor extends Error {
@@ -91,6 +115,10 @@ export function crearServiciosExternos(env = process.env, pedir = fetch) {
     activas,
 
     async correo(clave, { destinatario, asunto, texto }) {
+      if (activas.proveedorCorreo === 'Gmail') {
+        const mensaje = mensajeGmail(env.GMAIL_REMITENTE, destinatario, asunto, texto);
+        return google('Gmail', GMAIL, { method: 'POST', datos: { raw: mensaje } });
+      }
       const idempotencia = createHash('sha256').update(clave).digest('hex');
       return solicitar('Resend', RESEND, {
         method: 'POST',

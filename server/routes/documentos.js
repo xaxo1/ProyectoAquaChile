@@ -38,7 +38,7 @@ router.post('/', adjunto, async (req, res) => {
   const firma = archivo?.buffer.subarray(0, 8).toString('ascii');
   if (!archivo || archivo.size > MAX_CV_BYTES || !/\.pdf$/i.test(archivo.originalname) || archivo.mimetype !== 'application/pdf' ||
       !/^%PDF-\d\.\d/.test(firma)) {
-    throw new ErrorHttp(400, 'Adjunta un documento PDF válido de hasta 5 MB.');
+    throw new ErrorHttp(400, 'Adjunta un documento PDF válido de hasta 4 MB.');
   }
   const nombre = archivo.originalname.replace(/[\p{C}]/gu, '').slice(0, 176).replace(/\.pdf$/i, '') + '.pdf';
   const documento = await transaccion((ejecutar) => registrarDocumento(ejecutar, Number(req.params.id), nombre, archivo.buffer));

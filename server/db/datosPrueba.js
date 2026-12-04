@@ -6,6 +6,9 @@
 // Contraseña de todos los usuarios de prueba (se guarda encriptada con bcrypt).
 export const PASSWORD_PRUEBA = 'Aqua2026';
 
+// Correo real del equipo para la cuenta de Paula en los datos de presentación.
+export const EMAIL_ANALISTA_PRESENTACION = 'paula.herrera.aqua@gmail.com';
+
 export const usuarios = [
   { clave: 'paula', nombre: 'Paula Herrera', email: 'paula.herrera@demo.cl', rol: 'analista' },
   { clave: 'rodrigo', nombre: 'Rodrigo Lagos', email: 'rodrigo.lagos@demo.cl', rol: 'analista' },
@@ -15,18 +18,18 @@ export const usuarios = [
 ];
 
 export const candidatos = [
-  { clave: 'c1', nombre: 'Javiera Paredes Soto', email: 'javiera.paredes@correo.cl', telefono: '+56912345671', cargo: 'Líder Desarrollo Producción', familiaCargo: 'Profesional A', ubicacion: 'Oficina Central', origen: 'Externo', fechaRegistro: '2026-09-01' },
-  { clave: 'c2', nombre: 'Matías Contreras Vidal', email: 'matias.contreras@correo.cl', telefono: '+56912345672', cargo: 'Analista de Sistemas', familiaCargo: 'Profesional B C', ubicacion: 'Planta Magallanes', origen: 'Interno', fechaRegistro: '2026-09-02' },
-  { clave: 'c3', nombre: 'Constanza Fuentes Leiva', email: 'constanza.fuentes@correo.cl', telefono: '+56912345673', cargo: 'Coordinadora Servicios Generales', familiaCargo: 'Profesional B C', ubicacion: 'Planta Magallanes', origen: 'Interno', fechaRegistro: '2026-09-03' },
-  { clave: 'c4', nombre: 'Benjamín Araya Núñez', email: 'benjamin.araya@correo.cl', telefono: '+56912345674', cargo: 'Operador Sala Control', familiaCargo: 'Técnico B C', ubicacion: 'Pargua PA', origen: 'Interno', fechaRegistro: '2026-09-05' },
-  { clave: 'c5', nombre: 'Catalina Rivas Ortega', email: 'catalina.rivas@correo.cl', telefono: '+56912345675', cargo: 'Asistente Bodega Planta', familiaCargo: 'Técnico B C', ubicacion: 'Pargua PA', origen: 'Interno', fechaRegistro: '2026-09-08' },
-  { clave: 'c6', nombre: 'Tomás Saavedra Pino', email: 'tomas.saavedra@correo.cl', telefono: '+56912345676', cargo: 'Técnico Mantención Senior', familiaCargo: 'Técnico A', ubicacion: 'AM Melinka', origen: 'Interno', fechaRegistro: '2026-09-08' },
-  { clave: 'c7', nombre: 'Valentina Méndez Cáceres', email: 'valentina.mendez@correo.cl', telefono: '+56912345677', cargo: 'Supervisora Planta', familiaCargo: 'Supervisor B', ubicacion: 'Planta Magallanes', origen: 'Interno', fechaRegistro: '2026-09-10' },
-  { clave: 'c8', nombre: 'Ignacio Bravo Henríquez', email: 'ignacio.bravo@correo.cl', telefono: '+56912345678', cargo: 'Jefe Área Piscicultura', familiaCargo: 'Jefatura', ubicacion: 'Codihue', origen: 'Interno', fechaRegistro: '2026-09-15' },
-  { clave: 'c9', nombre: 'Antonia Gallardo Torres', email: 'antonia.gallardo@correo.cl', telefono: '+56912345679', cargo: 'Monitor Producción', familiaCargo: 'Técnico B C', ubicacion: 'Planta Calbuco', origen: 'Interno', fechaRegistro: '2026-09-16' },
-  { clave: 'c10', nombre: 'Felipe Oyarzún Mansilla', email: 'felipe.oyarzun@correo.cl', telefono: '+56912345680', cargo: 'Jefe de SSO', familiaCargo: 'Jefatura', ubicacion: 'Planta Cailín', origen: 'Externo', fechaRegistro: '2026-09-22' },
-  { clave: 'c11', nombre: 'Martina Vera Alarcón', email: 'martina.vera@correo.cl', telefono: '+56912345681', cargo: 'Gruero', familiaCargo: 'Operario Calificado', ubicacion: 'Planta Calbuco', origen: 'Interno', fechaRegistro: '2026-09-23' },
-  { clave: 'c12', nombre: 'Sebastián Navarro Riquelme', email: 'sebastian.navarro@correo.cl', telefono: '+56912345682', cargo: 'Líder Desarrollo Producción', familiaCargo: 'Profesional A', ubicacion: 'Oficina Central', origen: 'Externo', fechaRegistro: '2026-09-29' },
+  { clave: 'c1', nombre: 'Javiera Paredes Soto', email: 'javiera.paredes@example.com', telefono: '+56912345671', cargo: 'Líder Desarrollo Producción', familiaCargo: 'Profesional A', ubicacion: 'Oficina Central', origen: 'Externo', fechaRegistro: '2026-09-01' },
+  { clave: 'c2', nombre: 'Matías Contreras Vidal', email: 'matias.contreras@example.com', telefono: '+56912345672', cargo: 'Analista de Sistemas', familiaCargo: 'Profesional B C', ubicacion: 'Planta Magallanes', origen: 'Interno', fechaRegistro: '2026-09-02' },
+  { clave: 'c3', nombre: 'Constanza Fuentes Leiva', email: 'constanza.fuentes@example.com', telefono: '+56912345673', cargo: 'Coordinadora Servicios Generales', familiaCargo: 'Profesional B C', ubicacion: 'Planta Magallanes', origen: 'Interno', fechaRegistro: '2026-09-03' },
+  { clave: 'c4', nombre: 'Benjamín Araya Núñez', email: 'benjamin.araya@example.com', telefono: '+56912345674', cargo: 'Operador Sala Control', familiaCargo: 'Técnico B C', ubicacion: 'Pargua PA', origen: 'Interno', fechaRegistro: '2026-09-05' },
+  { clave: 'c5', nombre: 'Catalina Rivas Ortega', email: 'catalina.rivas@example.com', telefono: '+56912345675', cargo: 'Asistente Bodega Planta', familiaCargo: 'Técnico B C', ubicacion: 'Pargua PA', origen: 'Interno', fechaRegistro: '2026-09-08' },
+  { clave: 'c6', nombre: 'Tomás Saavedra Pino', email: 'tomas.saavedra@example.com', telefono: '+56912345676', cargo: 'Técnico Mantención Senior', familiaCargo: 'Técnico A', ubicacion: 'AM Melinka', origen: 'Interno', fechaRegistro: '2026-09-08' },
+  { clave: 'c7', nombre: 'Valentina Méndez Cáceres', email: 'valentina.mendez@example.com', telefono: '+56912345677', cargo: 'Supervisora Planta', familiaCargo: 'Supervisor B', ubicacion: 'Planta Magallanes', origen: 'Interno', fechaRegistro: '2026-09-10' },
+  { clave: 'c8', nombre: 'Ignacio Bravo Henríquez', email: 'ignacio.bravo@example.com', telefono: '+56912345678', cargo: 'Jefe Área Piscicultura', familiaCargo: 'Jefatura', ubicacion: 'Codihue', origen: 'Interno', fechaRegistro: '2026-09-15' },
+  { clave: 'c9', nombre: 'Antonia Gallardo Torres', email: 'antonia.gallardo@example.com', telefono: '+56912345679', cargo: 'Monitor Producción', familiaCargo: 'Técnico B C', ubicacion: 'Planta Calbuco', origen: 'Interno', fechaRegistro: '2026-09-16' },
+  { clave: 'c10', nombre: 'Felipe Oyarzún Mansilla', email: 'felipe.oyarzun@example.com', telefono: '+56912345680', cargo: 'Jefe de SSO', familiaCargo: 'Jefatura', ubicacion: 'Planta Cailín', origen: 'Externo', fechaRegistro: '2026-09-22' },
+  { clave: 'c11', nombre: 'Martina Vera Alarcón', email: 'martina.vera@example.com', telefono: '+56912345681', cargo: 'Gruero', familiaCargo: 'Operario Calificado', ubicacion: 'Planta Calbuco', origen: 'Interno', fechaRegistro: '2026-09-23' },
+  { clave: 'c12', nombre: 'Sebastián Navarro Riquelme', email: 'sebastian.navarro@example.com', telefono: '+56912345682', cargo: 'Líder Desarrollo Producción', familiaCargo: 'Profesional A', ubicacion: 'Oficina Central', origen: 'Externo', fechaRegistro: '2026-09-29' },
 ];
 
 // fechas = fecha en que la solicitud llegó a cada etapa (la primera es la fecha de solicitud)
@@ -73,4 +76,14 @@ export const ofertas = [
   ['Supervisor de operaciones', 'Supervisor B', 'Pargua PA', 'Presencial', false, 1,
     'Coordina la operación diaria del equipo.', 'Organizar turnos y seguimiento de incidencias.',
     'Experiencia liderando equipos y gestionando la seguridad.', 'Capacitación y alimentación.', '$1.600.000 CLP brutos'],
+];
+
+// Oferta pensada para la presentación: calza con docs/demo/CV-Armando-Lacas.pdf, de modo que las
+// preguntas de IA citen su CV, y pide licencia de conducir (que el CV no menciona) para mostrar una brecha.
+export const ofertasPresentacion = [
+  ['Supervisor de producción', 'Supervisor B', 'Planta Calbuco', 'Presencial', true, 1,
+    'Lidera un turno de la planta de proceso de salmón en Calbuco.',
+    'Coordinar turnos y relevos del equipo, controlar indicadores de producción y rendimiento, y aplicar los protocolos de seguridad industrial.',
+    'Experiencia liderando equipos en plantas de proceso, conocimiento de normas HACCP e inocuidad alimentaria, y licencia de conducir clase B.',
+    'Alimentación en planta, bus de acercamiento y bono por cumplimiento.', '$1.400.000 a $1.650.000 CLP brutos'],
 ];

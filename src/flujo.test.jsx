@@ -243,7 +243,7 @@ describe('portal y administración', () => {
     expect(boton('Pasar a entrevista agendada')).toBeDisabled();
   });
 
-  it('pide confirmación al analista y muestra el estado de Resend', async () => {
+  it('pide confirmación al analista y muestra el estado del correo', async () => {
     let aviso = { ...postulacion, correoRecepcion: 'fallo', correoDisponible: true };
     const fetch = montar('/postulaciones', {
       'GET /api/gestion/postulaciones': () => dormirRespuesta(200, [aviso]),
@@ -265,6 +265,58 @@ describe('portal y administración', () => {
     expect(await screen.findByText('CV considerado: En cola')).toBeInTheDocument();
     await user.click(boton('Reintentar recepción'));
     expect(await screen.findByText('Recepción: En cola')).toBeInTheDocument();
+  });
+
+  it('sugiere preguntas con IA a partir del CV y exige revisión humana', async () => {
+    const preguntasCv = {
+      modelo: 'Comparación de CV y oferta con similitud TF-IDF', criterio: 'Busca en el CV los términos de la oferta.',
+      limitacion: 'El porcentaje es orientativo y no decide la contratación.', cvLeido: true,
+      adecuacion: { porcentaje: 60, encontrados: ['mantenimiento', 'equipos'], faltantes: ['licencia'] },
+      sugerencias: [
+        { tipo: 'experiencia', tema: 'Experiencia', pregunta: 'En tu CV indicas: «Inspección de equipos». ¿Qué hiciste tú personalmente?',
+          fundamento: 'Línea del CV con términos de la oferta.', terminos: ['equipos'] },
+        { tipo: 'brecha', tema: 'Brecha', pregunta: 'La oferta menciona licencia, pero tu CV no lo hace.',
+          fundamento: 'Términos de la oferta ausentes en el CV.', terminos: ['licencia'] },
+      ],
+    };
+    montar('/postulaciones', {
+      'GET /api/gestion/postulaciones': () => dormirRespuesta(200, [{ ...postulacion, correoDisponible: true, proveedorCorreo: 'Gmail' }]),
+      'GET /api/gestion/postulaciones/1/preguntas': () => dormirRespuesta(200, preguntasCv),
+    }, analista);
+    const user = userEvent.setup();
+    expect(await screen.findByText('Envío por Gmail')).toBeInTheDocument();
+    await user.click(boton('Preguntas con IA según CV'));
+    const panel = await screen.findByRole('region', { name: 'Preguntas sugeridas según el CV' });
+    expect(await within(panel).findByText(/En tu CV indicas: «Inspección de equipos»/)).toBeInTheDocument();
+    expect(within(panel).getByText('Coincidencia orientativa con la oferta: 60%')).toBeInTheDocument();
+    expect(within(panel).getByText('No aparecen en el CV: licencia')).toBeInTheDocument();
+    expect(within(panel).getByText('Revisión humana obligatoria.')).toBeInTheDocument();
+    expect(within(panel).getByText('Requisito no mencionado en el CV')).toBeInTheDocument();
+    await user.click(within(panel).getByText('Cómo se generan estas preguntas'));
+    expect(within(panel).getByText('El porcentaje es orientativo y no decide la contratación.')).toBeInTheDocument();
+    await user.click(boton('Cerrar preguntas'));
+    expect(screen.queryByRole('region', { name: 'Preguntas sugeridas según el CV' })).not.toBeInTheDocument();
+  });
+
+  it('avisa si el CV no tiene texto legible y muestra errores del servidor', async () => {
+    const otra = { ...postulacion, id: 2, nombre: 'Tomás Rivas' };
+    montar('/postulaciones', {
+      'GET /api/gestion/postulaciones': () => dormirRespuesta(200, [{ ...postulacion, correoDisponible: false }, otra]),
+      'GET /api/gestion/postulaciones/1/preguntas': () => dormirRespuesta(200, {
+        modelo: 'M', criterio: 'C', limitacion: 'L', cvLeido: false, adecuacion: null,
+        aviso: 'No se pudo leer texto en el CV (por ejemplo, si es un documento escaneado).',
+        sugerencias: [{ tipo: 'oferta', tema: 'Experiencia en el cargo', pregunta: 'Describe una tarea del cargo.', fundamento: 'Basada solo en la oferta.', terminos: [] }],
+      }),
+      'GET /api/gestion/postulaciones/2/preguntas': () => dormirRespuesta(404, { error: 'Postulación no encontrada.' }),
+    }, analista);
+    const user = userEvent.setup();
+    expect(await screen.findByText('Correo sin configurar (quedan en cola)')).toBeInTheDocument();
+    const [primero, segundo] = screen.getAllByRole('button', { name: 'Preguntas con IA según CV' });
+    await user.click(primero);
+    expect(await screen.findByText(/documento escaneado/)).toBeInTheDocument();
+    expect(screen.getByText('Basada en la oferta')).toBeInTheDocument();
+    await user.click(segundo);
+    expect(await screen.findByText('Postulación no encontrada.')).toBeInTheDocument();
   });
 
   it('sincroniza el expediente y admite un PDF privado', async () => {
@@ -487,5 +539,102 @@ describe('seguimiento interno', () => {
     await ir('Ofertas');
     await titulo('Iniciar sesión');
     expect(screen.getByText('Tu sesión expiró. Vuelve a ingresar.')).toBeInTheDocument();
+  });
+});
+
+describe('cuentas del equipo', () => {
+  it('el analista crea una cuenta con validaciones y ve el correo repetido', async () => {
+    const user = userEvent.setup();
+    const cuerpos = [];
+    montar('/', {
+      'GET /api/usuarios': () => dormirRespuesta(200, [analista, evaluador]),
+      'POST /api/usuarios': (opciones) => {
+        const cuerpo = JSON.parse(opciones.body);
+        cuerpos.push(cuerpo);
+        return cuerpo.email === 'camila.rojas@demo.cl'
+          ? dormirRespuesta(409, { error: 'Ya existe una cuenta con ese correo.', errores: { email: 'Ya existe una cuenta con ese correo.' } })
+          : dormirRespuesta(201, { id: 9, nombre: cuerpo.nombre, email: cuerpo.email, rol: cuerpo.rol });
+      },
+    }, analista);
+    await userEvent.click(await screen.findByRole('link', { name: 'Equipo' }));
+    await titulo('Equipo');
+    expect(await screen.findByRole('cell', { name: 'camila.rojas@demo.cl' })).toBeInTheDocument();
+
+    await user.click(boton('Crear cuenta'));
+    expect(screen.getByText('Ingresa el nombre completo.')).toBeInTheDocument();
+    expect(cuerpos).toHaveLength(0);
+
+    await user.type(campo('Nombre completo'), 'Josefa Pérez');
+    await user.type(campo('Correo'), 'camila.rojas@demo.cl');
+    await user.type(campo('Contraseña inicial'), 'soloLetras');
+    await user.click(boton('Crear cuenta'));
+    expect(screen.getByText('Combina letras y números.')).toBeInTheDocument();
+    await user.type(campo('Contraseña inicial'), '1');
+    await user.click(boton('Crear cuenta'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe una cuenta con ese correo.');
+
+    await user.clear(campo('Correo'));
+    await user.type(campo('Correo'), 'josefa@aquachile.test');
+    await user.selectOptions(campo('Rol'), 'analista');
+    await user.click(boton('Crear cuenta'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Cuenta creada para Josefa Pérez');
+    expect(screen.getByRole('cell', { name: 'josefa@aquachile.test' })).toBeInTheDocument();
+    expect(cuerpos.at(-1)).toEqual({ nombre: 'Josefa Pérez', email: 'josefa@aquachile.test', rol: 'analista', password: 'soloLetras1' });
+    expect(campo('Nombre completo')).toHaveValue('');
+  });
+
+  it('muestra el error de carga del equipo y permite reintentar', async () => {
+    let intentos = 0;
+    montar('/equipo', {
+      'GET /api/usuarios': () => (++intentos === 1
+        ? dormirRespuesta(500, { error: 'Ocurrió un error en el servidor.' })
+        : dormirRespuesta(200, [analista])),
+    }, analista);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('cell', { name: analista.email })).toBeInTheDocument();
+  });
+
+  it('oculta Equipo al evaluador y cambia la contraseña desde Mi cuenta', async () => {
+    const user = userEvent.setup();
+    const cuerpos = [];
+    montar('/', {
+      'PUT /api/auth/password': (opciones) => {
+        const cuerpo = JSON.parse(opciones.body);
+        cuerpos.push(cuerpo);
+        if (cuerpo.actual === 'Mala2026x') {
+          return dormirRespuesta(400, { error: 'La contraseña actual no es correcta.', errores: { actual: 'La contraseña actual no es correcta.' } });
+        }
+        if (cuerpo.actual === 'Caida2026x') return dormirRespuesta(500, { error: 'Ocurrió un error en el servidor.' });
+        return dormirRespuesta(204);
+      },
+    }, evaluador);
+    await user.click(await screen.findByRole('link', { name: /Camila Rojas/ }));
+    expect(screen.queryByRole('link', { name: 'Equipo' })).not.toBeInTheDocument();
+    await titulo('Mi cuenta');
+
+    await user.type(campo('Contraseña actual'), 'Mala2026x');
+    await user.type(campo('Nueva contraseña'), 'Segura2026x');
+    await user.type(campo('Repite la nueva contraseña'), 'Distinta2026x');
+    await user.click(boton('Cambiar contraseña'));
+    expect(screen.getByText('Las contraseñas no coinciden.')).toBeInTheDocument();
+    expect(cuerpos).toHaveLength(0);
+
+    await user.clear(campo('Repite la nueva contraseña'));
+    await user.type(campo('Repite la nueva contraseña'), 'Segura2026x');
+    await user.click(boton('Cambiar contraseña'));
+    expect(await screen.findByText('La contraseña actual no es correcta.')).toBeInTheDocument();
+    expect(campo('Contraseña actual')).toHaveClass('is-invalid');
+
+    await user.clear(campo('Contraseña actual'));
+    await user.type(campo('Contraseña actual'), 'Caida2026x');
+    await user.click(boton('Cambiar contraseña'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error en el servidor.');
+
+    await user.clear(campo('Contraseña actual'));
+    await user.type(campo('Contraseña actual'), 'Actual2026x');
+    await user.click(boton('Cambiar contraseña'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Contraseña actualizada');
+    expect(cuerpos.at(-1)).toEqual({ actual: 'Actual2026x', nueva: 'Segura2026x' });
+    expect(campo('Nueva contraseña')).toHaveValue('');
   });
 });

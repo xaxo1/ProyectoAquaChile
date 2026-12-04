@@ -7,10 +7,12 @@ import { soloRol } from '../middleware/auth.js';
 import { insertarCandidato } from './candidatos.js';
 import { SELECT_OFERTA } from './ofertas.js';
 import { insertarSolicitud } from './solicitudes.js';
-import { avisarCvConsiderado, avisarRecepcion } from '../services/avisos.js';
+import { avisarCvConsiderado, avisarNuevoPostulanteEquipo, avisarRecepcion } from '../services/avisos.js';
 import { registrarCv } from '../services/documentos.js';
 import { configuracionIntegraciones } from '../services/comunicaciones.js';
 import { reintentarFallidos } from '../services/outbox.js';
+import { extraerTextoPdf } from '../services/textoPdf.js';
+import { sugerirPreguntasConCv } from '../modeloEntrevista.js';
 import { MAX_CV_BYTES, validarCv, validarPostulante } from '../../src/utils/reclutamiento.js';
 import { idValido, tieneErrores } from '../../src/utils/validaciones.js';
 
@@ -66,6 +68,7 @@ router.post('/', adjuntar, async (req, res) => {
       await query('INSERT INTO archivos_cv (contenedor_id, nombre, contenido) VALUES ($1, $2, $3)',
         [idCv, archivo, new Uint8Array(req.file.buffer)]);
       await avisarRecepcion(query, { id: postulacion.id, email, nombre, cargo: oferta.cargo });
+      await avisarNuevoPostulanteEquipo(query, { id: postulacion.id, email, nombre, telefono: candidato.telefono, cargo: oferta.cargo });
       await registrarCv(query, candidato.id, postulacion.id, archivo);
       return postulacion.id;
     });
@@ -87,8 +90,8 @@ postulacionesInternas.param('id', (req, res, next, id) => {
 
 postulacionesInternas.get('/', async (req, res) => {
   const { rows } = await query(`${SELECT_POSTULACION} ORDER BY p.fecha DESC, p.id DESC`);
-  const { correo } = configuracionIntegraciones();
-  res.json(rows.map((postulacion) => ({ ...postulacion, correoDisponible: correo })));
+  const { correo, proveedorCorreo } = configuracionIntegraciones();
+  res.json(rows.map((postulacion) => ({ ...postulacion, correoDisponible: correo, proveedorCorreo })));
 });
 
 postulacionesInternas.post('/:id/considerar-cv', async (req, res) => {
@@ -125,6 +128,19 @@ postulacionesInternas.get('/:id/cv', async (req, res) => {
   );
   if (!cv) return res.status(404).json({ error: 'CV no encontrado.' });
   res.attachment(cv.nombre).type('application/pdf').send(Buffer.from(cv.contenido));
+});
+
+// IA: preguntas de entrevista a partir del CV del postulante y la oferta a la que postula.
+// El texto del CV se extrae y analiza en el servidor; no se envía a servicios externos.
+postulacionesInternas.get('/:id/preguntas', async (req, res) => {
+  const { rows: [fila] } = await query(
+    `SELECT o.cargo, o.descripcion, o.funciones, o.requisitos, a.contenido
+       FROM postulaciones p JOIN ofertas o ON o.id = p.oferta_id
+       JOIN contenedores_cv cv ON cv.postulacion_id = p.id
+       JOIN archivos_cv a ON a.contenedor_id = cv.id WHERE p.id = $1`, [req.params.id]);
+  if (!fila) return res.status(404).json({ error: 'Postulación no encontrada.' });
+  const { contenido, ...oferta } = fila;
+  res.json(sugerirPreguntasConCv(oferta, extraerTextoPdf(contenido)));
 });
 
 postulacionesInternas.post('/:id/solicitud', async (req, res) => {

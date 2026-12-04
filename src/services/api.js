@@ -40,6 +40,9 @@ export const api = {
   login: (credenciales) => peticion('POST', '/auth/login', credenciales, publica),
   perfil: () => peticion('GET', '/auth/perfil', undefined, publica),
   logout: () => peticion('POST', '/auth/logout', undefined, publica),
+  cambiarPassword: (datos) => peticion('PUT', '/auth/password', datos),
+  listarUsuarios: () => peticion('GET', '/usuarios'),
+  crearUsuario: (datos) => peticion('POST', '/usuarios', datos),
 
   listarCandidatos: () => peticion('GET', '/candidatos'),
   crearCandidato: (datos) => peticion('POST', '/candidatos', datos),
@@ -75,4 +78,5 @@ export const api = {
   considerarCv: (id) => peticion('POST', `/gestion/postulaciones/${id}/considerar-cv`),
   reintentarRecepcion: (id) => peticion('POST', `/gestion/postulaciones/${id}/reintentar-recepcion`),
   crearSolicitudPostulacion: (id) => peticion('POST', `/gestion/postulaciones/${id}/solicitud`),
+  preguntasCv: (id) => peticion('GET', `/gestion/postulaciones/${id}/preguntas`),
 };

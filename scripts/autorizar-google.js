@@ -30,14 +30,17 @@ if (!clientId || !clientSecret) {
 }
 
 const alcance = ['https://www.googleapis.com/auth/calendar.events'];
-if (!soloCalendario) alcance.push('https://www.googleapis.com/auth/drive.file');
+// Drive guarda los expedientes y Gmail envía los avisos desde la misma cuenta del equipo
+if (!soloCalendario) alcance.push('https://www.googleapis.com/auth/drive.file', 'https://www.googleapis.com/auth/gmail.send');
+// openid y email solo sirven para saber qué cuenta autorizó y usarla como remitente
+const identidad = soloCalendario ? [] : ['openid', 'email'];
 const state = randomBytes(24).toString('base64url');
 const verificador = randomBytes(32).toString('base64url');
 const reto = createHash('sha256').update(verificador).digest('base64url');
 
 const enlace = new URL('https://accounts.google.com/o/oauth2/v2/auth');
 enlace.search = new URLSearchParams({
-  client_id: clientId, redirect_uri: redireccion, response_type: 'code', scope: alcance.join(' '),
+  client_id: clientId, redirect_uri: redireccion, response_type: 'code', scope: [...alcance, ...identidad].join(' '),
   access_type: 'offline', prompt: 'consent', state, code_challenge: reto, code_challenge_method: 'S256',
 });
 
@@ -68,10 +71,19 @@ const listener = createServer(async (req, res) => {
       if (error.code !== 'ENOENT') throw error;
       return '';
     });
+    // El id_token llega directo desde Google por HTTPS; solo se lee el correo de la cuenta
+    let cuenta = null;
+    try {
+      cuenta = JSON.parse(Buffer.from(token.id_token.split('.')[1], 'base64url').toString('utf8')).email ?? null;
+    } catch {
+      cuenta = null;
+    }
     const variables = {
       ...(archivoCredenciales && { [prefijo + 'CLIENT_ID']: clientId, [prefijo + 'CLIENT_SECRET']: clientSecret }),
       [prefijo + 'REFRESH_TOKEN']: token.refresh_token,
       ...(!process.env.GOOGLE_CALENDAR_ID && { GOOGLE_CALENDAR_ID: 'primary' }),
+      ...(cuenta && !soloCalendario && { GMAIL_REMITENTE: cuenta }),
+      ...(cuenta && !soloCalendario && !process.env.CORREO_EQUIPO && { CORREO_EQUIPO: cuenta }),
     };
     const lineas = archivo.split(/\r?\n/).filter((linea) => {
       const clave = linea.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=/)?.[1];
@@ -81,7 +93,7 @@ const listener = createServer(async (req, res) => {
     const nuevas = Object.entries(variables).map(([clave, valor]) => clave + '=' + JSON.stringify(valor));
     await writeFile('.env', [contenido, ...nuevas, ''].filter((linea, i) => linea || i > 0).join('\n'),
       { encoding: 'utf8', mode: 0o600 });
-    console.log('Autorización guardada en .env.');
+    console.log('Autorización guardada en .env.' + (cuenta ? ' Cuenta del equipo: ' + cuenta : ''));
     res.end('Google autorizado. Ya puedes cerrar esta pestaña.');
   } catch (error) {
     process.exitCode = 1;

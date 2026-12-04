@@ -10,7 +10,7 @@ export default function Layout() {
       </main>
       <footer className="aq-footer">
         <div className="container-xl">
-          MVP académico DSY1104 Full Stack II, Duoc UC. Datos ficticios.
+          AquaChile · Reclutamiento y Selección. Panel interno de uso exclusivo del equipo.
         </div>
       </footer>
     </div>

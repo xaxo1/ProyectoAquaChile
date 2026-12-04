@@ -32,7 +32,7 @@ export default function LayoutPublico() {
       </main>
       <footer className="aq-footer">
         <div className="container-xl">
-          MVP académico DSY1104 Full Stack II, Duoc UC. Datos ficticios.
+          AquaChile · Reclutamiento y Selección. Tus datos y tu CV se usan solo para los procesos de selección a los que postulas.
         </div>
       </footer>
     </div>

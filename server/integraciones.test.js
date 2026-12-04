@@ -193,6 +193,18 @@ it('crea el pool de Supabase con TLS verificado y conserva el certificado indica
   await pool.end();
 });
 
+it('usa el certificado raíz en texto para Vercel y limita las conexiones por instancia', async () => {
+  const pem = '-----BEGIN CERTIFICATE-----\\nAAAA\\n-----END CERTIFICATE-----';
+  const pool = crearPoolSupabase('postgresql://demo:demo@aws-0-test.pooler.supabase.com:6543/postgres?sslmode=require&sslrootcert=./ca.crt',
+    { ca: pem, serverless: true });
+  const url = new URL(pool.options.connectionString);
+  expect(url.searchParams.has('sslmode')).toBe(false);
+  expect(url.searchParams.has('sslrootcert')).toBe(false);
+  expect(pool.options.ssl).toEqual({ ca: '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----', rejectUnauthorized: true });
+  expect(pool.options.max).toBe(3);
+  await pool.end();
+});
+
 it('autoriza Calendar con su propio cliente sin activar Drive', async () => {
   const env = {
     GOOGLE_CALENDAR_CLIENT_ID: 'id-calendario',
@@ -211,7 +223,7 @@ it('autoriza Calendar con su propio cliente sin activar Drive', async () => {
     expect(opciones.headers.Authorization).toBe('Bearer acceso-calendario');
     return respuesta({ id: 'evento-ficticio', extendedProperties: { private: { aquachileRevision: '1' } } });
   });
-  expect(servicios.activas).toEqual({ correo: false, calendario: true, drive: false });
+  expect(servicios.activas).toEqual({ correo: false, calendario: true, drive: false, proveedorCorreo: null });
   const evento = await servicios.agendar('evento-ficticio', { extendedProperties: { private: { aquachileRevision: '1' } } });
   expect(evento.id).toBe('evento-ficticio');
 });

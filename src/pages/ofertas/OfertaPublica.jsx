@@ -104,7 +104,7 @@ function FormularioPostular({ oferta }) {
       <Link className="small" to={`/oportunidades/${oferta.id}`}>Volver al detalle</Link>
       <h1 className="h2 mt-3 mb-1">Postula a esta oferta</h1>
       <p className="text-body-secondary">{oferta.cargo} · {oferta.ubicacion}</p>
-      <p className="small text-body-secondary">Esta es una demostración académica. Usa datos ficticios y un CV de prueba.</p>
+      <p className="small text-body-secondary">Tus datos y tu CV se guardan de forma privada y solo los revisa el equipo de reclutamiento de AquaChile. Recibirás un correo de confirmación.</p>
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       <form onSubmit={enviar} noValidate>
         {campos.map(([campo, etiqueta, tipo, autocomplete, limite]) => (
@@ -122,7 +122,7 @@ function FormularioPostular({ oferta }) {
           <input id="post-cv" className={`form-control ${errores.cv ? 'is-invalid' : ''}`} type="file"
             accept=".pdf,application/pdf" required aria-invalid={Boolean(errores.cv)} aria-describedby="post-cv-ayuda"
             onChange={(e) => setCv(e.target.files[0] ?? null)} />
-          <div className="form-text" id="post-cv-ayuda">Tamaño máximo de 5 MB. Solo el equipo de reclutamiento puede descargarlo.</div>
+          <div className="form-text" id="post-cv-ayuda">Tamaño máximo de 4 MB. Solo el equipo de reclutamiento puede descargarlo.</div>
           {errores.cv && <div className="invalid-feedback" role="alert">{errores.cv}</div>}
         </div>
         <button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Enviando…' : 'Confirmar postulación'}</button>

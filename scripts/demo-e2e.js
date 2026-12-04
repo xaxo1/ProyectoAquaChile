@@ -157,6 +157,13 @@ try {
   ]);
   assert.equal(descarga.suggestedFilename(), 'CV-Isabel-Fuentes.pdf');
   assert.deepEqual(await readFile(await descarga.path()), await readFile(muestra));
+  // IA: preguntas leyendo el texto del CV recibido
+  await filaPost.getByRole('button', { name: 'Preguntas con IA según CV' }).click();
+  const panelIa = analista.getByRole('region', { name: 'Preguntas sugeridas según el CV' });
+  await panelIa.getByText(/Coincidencia orientativa con la oferta/).waitFor();
+  await panelIa.getByText(/En tu CV indicas: «/).first().waitFor();
+  await captura(analista, '13-preguntas-ia-cv');
+  await panelIa.getByRole('button', { name: 'Cerrar preguntas' }).click();
   await filaPost.getByRole('button', { name: 'Considerar CV y avisar', exact: true }).click();
   await boton(analista, 'Confirmar aviso').click();
   await filaPost.getByText('CV considerado: En cola').waitFor();
@@ -186,7 +193,7 @@ try {
   await boton(analista, 'Salir').click();
   await titulo(analista, 'Iniciar sesión');
   assert.equal((await equipo.request.get(base + rutaCv)).status(), 401);
-  console.log('OK · Portal, CV descargado byte a byte, aviso y expediente en cola, solicitud, citación y sesión.');
+  console.log('OK · Portal, CV descargado byte a byte, preguntas de IA según CV, aviso y expediente en cola, solicitud, citación y sesión.');
 
   const profesional = await navegador.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
   const eva = await profesional.newPage();

@@ -61,7 +61,7 @@ function op(tag, summary, opciones = {}) {
   };
 }
 
-const login = { email: 'paula.herrera@demo.cl', password: 'Aqua2026' };
+const login = { email: 'analista@aquachile.cl', password: 'tu contraseña' };
 const perfil = { id: 1, nombre: 'Paula Herrera', email: login.email, rol: 'analista' };
 const oferta = { id: 1, ...datosOferta, fechaPublicacion: '2026-11-28', publicada: true };
 const conId = [{ name: 'id', in: 'path', required: true, schema: id, example: 1 }];
@@ -77,7 +77,7 @@ const query = [
 export default {
   openapi: '3.0.3',
   info: { title: 'AquaChile · Reclutamiento y Selección', version: '1.0.0',
-    description: 'API del MVP académico. Para probar rutas privadas, ejecuta el login desde esta página. El navegador enviará la cookie JWT marcada como HttpOnly en el mismo origen.' },
+    description: 'API de reclutamiento y selección de AquaChile. Para probar rutas privadas, ejecuta el login desde esta página. El navegador enviará la cookie JWT marcada como HttpOnly en el mismo origen.' },
   servers: [{ url: '/api' }],
   security: [{ cookieJWT: [] }],
   components: {
@@ -98,7 +98,7 @@ export default {
       Postulacion: formulario({ id, ofertaId: id, candidatoId: id, solicitudId: { ...id, nullable: true },
         fecha: fechaHora, nombre: texto, email: texto, telefono: texto, cargo: texto, carpeta: texto, nombreCv: texto,
         cvConsideradoEn: { ...fechaHora, nullable: true }, correoRecepcion: estadoTarea, correoCvConsiderado: estadoTarea,
-        correoDisponible: { type: 'boolean' } }),
+        correoDisponible: { type: 'boolean' }, proveedorCorreo: { type: 'string', enum: ['Resend', 'Gmail'], nullable: true } }),
       ExpedienteDrive: formulario({
         disponible: { type: 'boolean' },
         carpeta: { ...formulario({ url: { ...texto, nullable: true }, estado: estadoTarea, error: { ...texto, nullable: true } }), nullable: true },
@@ -108,6 +108,14 @@ export default {
       Sugerencias: formulario({ modelo: texto, criterio: texto, limitacion: texto, sugerencias: { type: 'array',
         items: formulario({ tema: texto, pregunta: texto, terminos: { type: 'array', items: texto },
           similitud: { type: 'number', minimum: 0, maximum: 1 } }) } }),
+      SugerenciasCv: formulario({ modelo: texto, criterio: texto, limitacion: texto, cvLeido: { type: 'boolean' },
+        aviso: texto,
+        adecuacion: { ...formulario({ porcentaje: { type: 'integer', minimum: 0, maximum: 100 },
+          encontrados: { type: 'array', items: texto }, faltantes: { type: 'array', items: texto } }), nullable: true },
+        sugerencias: { type: 'array', items: formulario({
+          tipo: { type: 'string', enum: ['experiencia', 'competencia', 'brecha', 'oferta'] },
+          tema: texto, pregunta: texto, fundamento: texto, terminos: { type: 'array', items: texto } }) },
+      }, ['modelo', 'criterio', 'limitacion', 'cvLeido', 'adecuacion', 'sugerencias']),
     },
   },
   paths: {
@@ -116,12 +124,15 @@ export default {
       cuerpo: formulario({ email: { ...texto, format: 'email' }, password: { ...texto, format: 'password' } }),
       ejemploCuerpo: login, salida: formulario({ usuario: ref('Perfil') }), ejemplo: { usuario: perfil }, fallos: [400, 401, 403] }) },
     '/auth/perfil': { get: op('Sesión', 'Consulta la sesión activa', { salida: ref('Perfil'), ejemplo: perfil }) },
+    '/auth/password': { put: op('Sesión', 'Cambia la contraseña propia y cierra las demás sesiones', {
+      cuerpo: formulario({ actual: { ...texto, format: 'password' }, nueva: { ...texto, format: 'password', minLength: 8, maxLength: 72 } }),
+      ejemploCuerpo: { actual: 'contraseña actual', nueva: 'NuevaClave2026' }, codigo: 204, fallos: [400] }) },
     '/auth/logout': { post: op('Sesión', 'Revoca la sesión y retira la cookie', { publico: true, codigo: 204, fallos: [403] }) },
     '/publico/ofertas': { get: op('Portal público', 'Busca ofertas publicadas por texto o categoría',
       { publico: true, parametros: query, salida: lista('Oferta'), ejemplo: [oferta], fallos: [400] }) },
     '/publico/ofertas/{id}': { get: op('Portal público', 'Consulta una oferta publicada',
       { publico: true, parametros: conId, salida: ref('Oferta'), ejemplo: oferta, fallos: [404] }) },
-    '/postulaciones': { post: op('Portal público', 'Postula con un CV PDF de hasta 5 MB', {
+    '/postulaciones': { post: op('Portal público', 'Postula con un CV PDF de hasta 4 MB', {
       publico: true, multipart: true, cuerpo: formulario({ ofertaId: id, nombre: texto, email: { ...texto, format: 'email' },
         telefono: texto, cv: { ...texto, format: 'binary' } }), codigo: 201, salida: ref('Id'), ejemplo: { id: 1 }, fallos: [400, 403, 404, 409, 413],
     }) },
@@ -142,6 +153,9 @@ export default {
       { parametros: conId, salida: ref('Sugerencias'), fallos: [404] }) },
     '/gestion/postulaciones': { get: op('Postulaciones · Analista', 'Consulta postulaciones recibidas', { salida: lista('Postulacion') }) },
     '/gestion/postulaciones/{id}/cv': { get: op('Postulaciones · Analista', 'Descarga un CV privado', { parametros: conId, pdf: true, fallos: [404] }) },
+    '/gestion/postulaciones/{id}/preguntas': { get: op('Postulaciones · Analista',
+      'IA: sugiere preguntas de entrevista comparando el CV del postulante con la oferta',
+      { parametros: conId, salida: ref('SugerenciasCv'), fallos: [404] }) },
     '/gestion/postulaciones/{id}/considerar-cv': { post: op('Postulaciones · Analista',
       'Marca el CV como considerado y registra el aviso de contacto', { parametros: conId, codigo: 204, fallos: [404] }) },
     '/gestion/postulaciones/{id}/reintentar-recepcion': { post: op('Postulaciones · Analista',
@@ -197,6 +211,15 @@ export default {
     '/solicitudes/{id}/calendario/reintentar': { post: op('Evaluación · Analista',
       'Reintenta una sincronización fallida con Google Calendar', { parametros: conId, codigo: 204, fallos: [404] }) },
     '/solicitudes/evaluaciones': { get: op('Evaluación', 'Lista las evaluaciones registradas', { salida: lista('Evaluacion') }) },
+    '/usuarios': {
+      get: op('Equipo', 'Lista las cuentas internas (solo analistas)', { salida: lista('Perfil'), ejemplo: [perfil] }),
+      post: op('Equipo', 'Crea una cuenta de analista o evaluador (solo analistas)', {
+        cuerpo: formulario({ nombre: texto, email: { ...texto, format: 'email' }, rol: { type: 'string', enum: ['analista', 'evaluador'] },
+          password: { ...texto, format: 'password', minLength: 8, maxLength: 72, description: 'Contraseña inicial: letras y números' } }),
+        ejemploCuerpo: { nombre: 'Camila Rojas', email: 'camila.rojas@aquachile.cl', rol: 'evaluador', password: 'Inicial2026' },
+        codigo: 201, salida: ref('Perfil'), ejemplo: { id: 2, nombre: 'Camila Rojas', email: 'camila.rojas@aquachile.cl', rol: 'evaluador' },
+        fallos: [400, 409] }),
+    },
     '/usuarios/evaluadores': { get: op('Evaluación', 'Lista profesionales disponibles para asignación', { salida: lista('Perfil') }) },
   },
 };

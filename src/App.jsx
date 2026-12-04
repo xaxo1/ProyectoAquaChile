@@ -18,6 +18,8 @@ import CandidatoDetalle from './pages/candidatos/CandidatoDetalle';
 import SolicitudesLista from './pages/solicitudes/SolicitudesLista';
 import SolicitudNueva from './pages/solicitudes/SolicitudNueva';
 import SolicitudDetalle from './pages/solicitudes/SolicitudDetalle';
+import Equipo from './pages/cuenta/Equipo';
+import MiCuenta from './pages/cuenta/MiCuenta';
 
 export default function App() {
   return (
@@ -45,7 +47,10 @@ export default function App() {
           <Route path="solicitudes/nueva" element={<SolicitudNueva />} />
           <Route path="solicitudes/:id" element={<SolicitudDetalle />} />
 
+          <Route path="cuenta" element={<MiCuenta />} />
+
           <Route element={<RutaPrivada rol="analista" />}>
+            <Route path="equipo" element={<Equipo />} />
             <Route path="ofertas" element={<GestionOfertas />} />
             <Route path="ofertas/nueva" element={<EdicionOferta />} />
             <Route path="ofertas/:id/editar" element={<EdicionOferta />} />

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import app from './app.js';
-import { cerrarDb } from './db.js';
+import { cerrarDb, query } from './db.js';
 import { cargarDemo, prepararDb } from './db/preparar.js';
 import { validarConfiguracionSesion } from './middleware/auth.js';
 import { crearServiciosExternos } from './services/comunicaciones.js';
@@ -14,6 +14,10 @@ try {
   }
   await prepararDb();
   if (process.argv.includes('--demo') && !process.env.DATABASE_URL) await cargarDemo();
+
+  const { rows: [{ total }] } = await query('SELECT COUNT(*)::int AS total FROM usuarios');
+  if (!total) console.log('Aún no hay cuentas internas. Detén el servidor y crea la primera con: npm run usuario:crear');
+  if (!process.env.JWT_SECRET) console.log('Falta JWT_SECRET: las sesiones se cerrarán al reiniciar. Ejecuta: npm run configurar');
 
   const puerto = Number(process.env.PORT || 3001);
   const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');

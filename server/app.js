@@ -66,7 +66,7 @@ app.use((err, req, res, next) => {
   if (err instanceof MulterError) {
     const tamano = err.code === 'LIMIT_FILE_SIZE';
     return res.status(tamano ? 413 : 400).json({
-      error: tamano ? 'El archivo supera los 5 MB.' : 'Envía un solo archivo y completa los campos del formulario.',
+      error: tamano ? 'El archivo supera los 4 MB.' : 'Envía un solo archivo y completa los campos del formulario.',
     });
   }
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'El cuerpo de la petición supera el límite.' });
