@@ -58,4 +58,4 @@ Las pruebas de integraciones verifican Resend y Google con respuestas simuladas,
 - [Salida de cobertura Backend](evidencias/cobertura-backend.txt)
 - [Salida de prueba de navegador](evidencias/demo-e2e.txt)
 
-La demo verificada usa el [portal local](http://127.0.0.1:3001/oportunidades) y [Swagger UI](http://127.0.0.1:3001/api/docs/) después de iniciar el servidor. Credenciales ficticias en el [README](../README.md).
+La demo verificada usa el [portal local](http://127.0.0.1:3001/oportunidades) y [Swagger UI](http://127.0.0.1:3001/api/docs) después de iniciar el servidor. Credenciales ficticias en el [README](../README.md).
