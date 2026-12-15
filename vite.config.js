@@ -5,6 +5,7 @@ export default defineConfig(({ mode }) => {
   const { PORT = '3001' } = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react()],
-    server: { proxy: { '/api': `http://127.0.0.1:${PORT}` } },
+    // changeOrigin: false conserva el Host del navegador (localhost:5173) para que coincida con el Origin al iniciar sesión
+    server: { proxy: { '/api': { target: `http://127.0.0.1:${PORT}`, changeOrigin: false } } },
   };
 });

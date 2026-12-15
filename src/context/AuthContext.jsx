@@ -34,6 +34,14 @@ export function AuthProvider({ children }) {
     return datos.usuario;
   };
 
+  // Acceso corporativo (simulación de Microsoft Entra ID): el backend valida el ID token y abre la sesión
+  const iniciarSesionCorporativa = async (email) => {
+    const datos = await api.loginCorporativo(email);
+    setUsuario(datos.usuario);
+    setAviso('');
+    return datos.usuario;
+  };
+
   const cerrarSesion = async () => {
     await api.logout();
     setUsuario(null);
@@ -41,7 +49,7 @@ export function AuthProvider({ children }) {
   };
 
   const valor = { usuario, verificandoSesion, autenticado: Boolean(usuario),
-    esEvaluador: usuario?.rol === 'evaluador', aviso, iniciarSesion, cerrarSesion };
+    esEvaluador: usuario?.rol === 'evaluador', aviso, iniciarSesion, iniciarSesionCorporativa, cerrarSesion };
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }

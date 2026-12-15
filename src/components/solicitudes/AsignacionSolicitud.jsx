@@ -4,7 +4,7 @@ import { useState } from 'react';
  * Asignar evaluador responsable, fecha de entrevista y observaciones.
  * Props: solicitud, evaluadores, onGuardar(cambios) => Promise
  */
-export default function AsignacionSolicitud({ solicitud, evaluadores, onGuardar }) {
+export default function AsignacionSolicitud({ solicitud, evaluadores, onGuardar, className = 'aq-panel' }) {
   const [form, setForm] = useState({
     responsableId: solicitud.responsableId ?? '',
     fechaEntrevista: solicitud.fechaEntrevista ?? '',
@@ -40,26 +40,26 @@ export default function AsignacionSolicitud({ solicitud, evaluadores, onGuardar 
   };
 
   return (
-    <form className="aq-panel" onSubmit={guardar}>
+    <form className={className} onSubmit={guardar}>
       <h2 className="aq-panel__titulo">Asignación y entrevista</h2>
       <div className="row g-3">
-        <div className="col-md-6">
+        <div className="col-md-6 col-xl-3">
           <label htmlFor="asig-responsable" className="form-label">Evaluador responsable</label>
           <select id="asig-responsable" name="responsableId" className="form-select" value={form.responsableId} onChange={cambiar}>
             <option value="">Sin asignar</option>
             {evaluadores.map((ev) => <option key={ev.id} value={ev.id}>{ev.nombre}</option>)}
           </select>
         </div>
-        <div className="col-md-6">
+        <div className="col-md-6 col-xl-3">
           <label htmlFor="asig-fecha" className="form-label">Fecha de entrevista</label>
           <input id="asig-fecha" name="fechaEntrevista" type="date" className="form-control" value={form.fechaEntrevista} onChange={cambiar} />
         </div>
-        <div className="col-md-6">
+        <div className="col-md-6 col-xl-3">
           <label htmlFor="asig-hora" className="form-label">Hora de entrevista</label>
           <input id="asig-hora" name="horaEntrevista" type="time" className="form-control" value={form.horaEntrevista} onChange={cambiar} />
           <div className="form-text">{solicitud.zonaEntrevista ?? 'America/Santiago'}</div>
         </div>
-        <div className="col-md-6">
+        <div className="col-md-6 col-xl-3">
           <label htmlFor="asig-duracion" className="form-label">Duración en minutos</label>
           <input id="asig-duracion" name="duracionMinutos" type="number" min={15} max={240} className="form-control"
             value={form.duracionMinutos} onChange={cambiar} required={Boolean(form.horaEntrevista)} />

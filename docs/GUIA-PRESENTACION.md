@@ -26,7 +26,7 @@ Lo que la comisión suele pedir en vivo: **mostrar el flujo, mostrar la base de 
 |---|---|---|
 | 1 | Postulante (sin login) | Portal → buscar oferta → detalle → formulario. Provocar un error (teléfono mal escrito) para mostrar las validaciones, luego enviar con el CV de Armando y el correo `armando.lacas67@gmail.com` |
 | 2 | Correo | En la bandeja del equipo llega "Nuevo postulante"; en la de Armando, la confirmación |
-| 3 | Analista (`paula.herrera.aqua@gmail.com`) | Postulaciones → descargar CV → **Preguntas con IA según CV** (citan frases del CV y muestran qué requisitos no aparecen) → Considerar CV y avisar → crear solicitud y asignar evaluador |
+| 3 | Analista (`paula.herrera.aqua@gmail.com`) | Postulaciones → descargar CV → menú ⋯ → **Preguntas con IA según CV** (citan frases del CV y muestran qué requisitos no aparecen) → menú ⋯ → Considerar CV y avisar → botón «Crear solicitud» y asignar evaluador |
 | 4 | Analista | Candidato → Ver carpeta y documentos → carpeta en Google Drive con el CV |
 | 5 | Analista | Solicitud → fecha, hora, evaluador → Entrevista agendada → evento en Google Calendar e invitación a Armando |
 | 6 | Evaluadora (`camila.rojas@demo.cl`, en la ventana privada) | Entrevista realizada → registrar evaluación → Informe enviado. Dashboard con Pendiente / En proceso / Finalizada |

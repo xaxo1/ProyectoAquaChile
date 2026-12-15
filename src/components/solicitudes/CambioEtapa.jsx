@@ -7,7 +7,7 @@ import { validarCambioEtapa } from '../../utils/validaciones';
  * Antes de llamar a la API revisa las mismas reglas que valida el backend.
  * Props: solicitud, evaluacion, onCambiar(etapa, comentario) => Promise
  */
-export default function CambioEtapa({ solicitud, evaluacion, onCambiar }) {
+export default function CambioEtapa({ solicitud, evaluacion, onCambiar, className = 'aq-panel' }) {
   const [comentario, setComentario] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +33,7 @@ export default function CambioEtapa({ solicitud, evaluacion, onCambiar }) {
   };
 
   return (
-    <section className="aq-panel">
+    <section className={className}>
       <h2 className="aq-panel__titulo">Etapa del proceso</h2>
 
       <ol className="aq-pasos">

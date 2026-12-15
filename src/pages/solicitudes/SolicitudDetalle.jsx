@@ -62,51 +62,58 @@ export default function SolicitudDetalle() {
 
       <AvisoExito mensaje={location.state?.aviso} />
 
-      <div className="row g-4">
-        <div className="col-12 col-lg-7 d-flex flex-column gap-4">
-          <section className="aq-panel">
-            <div className="d-flex justify-content-between align-items-baseline">
-              <h2 className="aq-panel__titulo">Datos de la solicitud</h2>
-              {candidato && <Link to={`/candidatos/${candidato.id}`} className="small">Ver ficha del candidato</Link>}
-            </div>
-            <dl className="aq-datos aq-datos--2col">
-              {datos.map((d) => (
-                <div key={d.etiqueta}>
-                  <dt>{d.etiqueta}</dt>
-                  <dd>{d.valor}</dd>
-                </div>
-              ))}
-            </dl>
-            {solicitud.observaciones && <p className="mb-0 mt-3 aq-texto-multilinea">{solicitud.observaciones}</p>}
-          </section>
+      <div className="d-flex flex-column gap-4">
+        {/* Una sola tarjeta a todo el ancho: datos, asignación y citación se leen de arriba hacia abajo */}
+        <section className="aq-panel aq-ficha" aria-labelledby="titulo-datos-solicitud">
+          <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+            <h2 className="aq-panel__titulo" id="titulo-datos-solicitud">Datos de la solicitud</h2>
+            {candidato && <Link to={`/candidatos/${candidato.id}`} className="small">Ver ficha del candidato</Link>}
+          </div>
+          <dl className="aq-datos aq-datos--3col">
+            {datos.map((d) => (
+              <div key={d.etiqueta}>
+                <dt>{d.etiqueta}</dt>
+                <dd>{d.valor}</dd>
+              </div>
+            ))}
+          </dl>
+          {solicitud.observaciones && <p className="mb-0 mt-3 aq-texto-multilinea">{solicitud.observaciones}</p>}
 
           {/* key: si la solicitud cambia en el servidor, el formulario se reinicia con los datos nuevos */}
           {esAnalista && <AsignacionSolicitud
             key={`${solicitud.id}-${solicitud.responsableId}-${solicitud.fechaEntrevista}`}
+            className="aq-ficha__seccion"
             solicitud={solicitud}
             evaluadores={evaluadores}
             onGuardar={(cambios) => actualizarSolicitud(solicitud.id, cambios)}
           />}
-
-          <FormEvaluacion
-            key={`ev-${evaluacion?.id ?? 'nueva'}-${solicitud.etapa}`}
-            solicitud={solicitud}
-            evaluacion={evaluacion}
-            puedeEditar={esResponsable}
-            onGuardar={(datos) => registrarEvaluacion(solicitud.id, datos)}
-          />
-        </div>
-
-        <div className="col-12 col-lg-5 d-flex flex-column gap-4">
-          {(esAnalista || esResponsable) && <CambioEtapa
-            solicitud={solicitud}
-            evaluacion={evaluacion}
-            onCambiar={(etapa, comentario) => cambiarEtapa(solicitud.id, etapa, comentario)}
-          />}
           {(solicitud.estadoCalendario || solicitud.horaEntrevista) &&
-            <EstadoCalendario solicitud={solicitud} esAnalista={esAnalista} onActualizar={cargarDatos} />}
-          <HistorialEtapas historial={solicitud.historial} />
-        </div>
+            <EstadoCalendario className="aq-ficha__seccion" solicitud={solicitud} esAnalista={esAnalista} onActualizar={cargarDatos} />}
+        </section>
+
+        <section className="aq-panel aq-ficha" aria-label="Avance del proceso">
+          <div className="row g-4">
+            {(esAnalista || esResponsable) && <div className="col-12 col-lg-7">
+              <CambioEtapa
+                className=""
+                solicitud={solicitud}
+                evaluacion={evaluacion}
+                onCambiar={(etapa, comentario) => cambiarEtapa(solicitud.id, etapa, comentario)}
+              />
+            </div>}
+            <div className={esAnalista || esResponsable ? 'col-12 col-lg-5 aq-ficha__lateral' : 'col-12'}>
+              <HistorialEtapas className="" historial={solicitud.historial} />
+            </div>
+          </div>
+        </section>
+
+        <FormEvaluacion
+          key={`ev-${evaluacion?.id ?? 'nueva'}-${solicitud.etapa}`}
+          solicitud={solicitud}
+          evaluacion={evaluacion}
+          puedeEditar={esResponsable}
+          onGuardar={(datos) => registrarEvaluacion(solicitud.id, datos)}
+        />
       </div>
     </>
   );

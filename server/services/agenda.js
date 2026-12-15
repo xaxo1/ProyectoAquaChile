@@ -67,6 +67,7 @@ export async function confirmarCalendario(ejecutar, solicitud, { eventoNuevo = f
     guestsCanSeeOtherGuests: false,
     visibility: 'private',
     extendedProperties: { private: { aquachileRevision: revision } },
+    conferenceData: { createRequest: { requestId: eventoId, conferenceSolutionKey: { type: 'hangoutsMeet' } } },
   };
   const grupo = 'calendario:' + solicitud.id;
   await ejecutar('UPDATE agenda_entrevistas SET revision = $2, evento_id = $3 WHERE solicitud_id = $1',
@@ -81,7 +82,7 @@ export async function cancelarCalendario(ejecutar, solicitudId) {
   if (!agenda?.evento_id) return;
   const revision = randomUUID();
   const grupo = 'calendario:' + solicitudId;
-  await ejecutar('UPDATE agenda_entrevistas SET revision = $2, url = NULL, evento_id = NULL WHERE solicitud_id = $1',
+  await ejecutar('UPDATE agenda_entrevistas SET revision = $2, url = NULL, url_meet = NULL, evento_id = NULL WHERE solicitud_id = $1',
     [solicitudId, revision]);
   await encolar(ejecutar, 'calendario', grupo, grupo + ':' + revision, {
     accion: 'cancelar', solicitudId: Number(solicitudId), revision, eventoId: agenda.evento_id,
@@ -95,6 +96,13 @@ export async function actualizarGoogleCalendar(datos, servicios) {
   const evento = await servicios.agendar(datos.eventoId, datos.evento);
   const enlaceGoogle = /^https:\/\/(?:calendar\.google\.com\/|www\.google\.com\/calendar\/)/;
   const url = enlaceGoogle.test(evento.htmlLink ?? '') ? evento.htmlLink : null;
-  await query('UPDATE agenda_entrevistas SET url = $3 WHERE solicitud_id = $1 AND revision = $2',
-    [datos.solicitudId, datos.revision, url]);
+  await query('UPDATE agenda_entrevistas SET url = $3, url_meet = $4 WHERE solicitud_id = $1 AND revision = $2',
+    [datos.solicitudId, datos.revision, url, enlaceMeet(evento)]);
+}
+
+/** Extrae el enlace de Google Meet del evento; solo acepta direcciones de meet.google.com. */
+export function enlaceMeet(evento) {
+  const video = evento?.conferenceData?.entryPoints?.find(({ entryPointType }) => entryPointType === 'video')?.uri;
+  const enlace = evento?.hangoutLink ?? video;
+  return /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(enlace ?? '') ? enlace : null;
 }

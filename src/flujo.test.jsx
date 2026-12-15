@@ -39,6 +39,11 @@ const sugerencia = {
 };
 const ir = (nombre) => userEvent.click(screen.getByRole('link', { name: nombre }));
 const boton = (nombre) => screen.getByRole('button', { name: nombre });
+// Las acciones secundarias de cada fila viven en el menú «⋯»
+const menu = async (fila, accion, user = userEvent) => {
+  await user.click(await screen.findByRole('button', { name: `Más acciones para ${fila}` }));
+  await user.click(screen.getByRole('menuitem', { name: accion }));
+};
 const campo = (etiqueta) => screen.getByLabelText(etiqueta);
 const titulo = (name) => screen.findByRole('heading', { name, level: 1 });
 const dormirRespuesta = (status, datos) => ({ status, ok: status < 400, json: async () => datos });
@@ -204,14 +209,93 @@ describe('portal y administración', () => {
     await user.click(boton('Guardar cambios'));
     await titulo('Ofertas laborales');
     await screen.findByRole('rowheader', { name: /Técnico eléctrico/ });
-    await user.click(boton('Despublicar'));
+    await menu('Técnico eléctrico', 'Despublicar', user);
     await screen.findByText('Despublicada');
-    await user.click(boton('Eliminar'));
+    await menu('Técnico eléctrico', 'Eliminar', user);
     await user.click(boton('Cancelar'));
-    await user.click(boton('Eliminar'));
+    await menu('Técnico eléctrico', 'Eliminar', user);
     await user.click(boton('Confirmar eliminación'));
     expect(await screen.findByText('Oferta eliminada.')).toBeInTheDocument();
   }, 15000);
+
+  it('cierra una oferta indicando el motivo y la reabre', async () => {
+    let oferta = { id: 1, cargo: 'Operario de planta', familiaCargo: 'Operario', ubicacion: 'Puerto Montt', modalidad: 'Presencial',
+      cupos: 2, postulaciones: 3, publicada: true, fechaPublicacion: fecha, cerradaEn: null, motivoCierre: null };
+    const cuerpos = [];
+    montar('/ofertas', {
+      'GET /api/ofertas': () => dormirRespuesta(200, [oferta]),
+      'PATCH /api/ofertas/1/cierre': ({ body }) => {
+        const { motivo } = JSON.parse(body);
+        cuerpos.push(motivo);
+        oferta = { ...oferta, motivoCierre: motivo, cerradaEn: motivo ? '2026-12-14T12:00:00Z' : null,
+          publicada: motivo ? false : oferta.publicada };
+        return dormirRespuesta(200, oferta);
+      },
+    }, analista);
+    const user = userEvent.setup();
+    expect(await screen.findByText('3 postulaciones')).toBeInTheDocument();
+    await menu('Operario de planta', 'Cerrar oferta', user);
+    expect(screen.getByRole('radio', { name: 'Falta de cupos' })).toBeChecked();
+    await user.click(boton('Cancelar'));
+    expect(screen.queryByText(/¿Cerrar la oferta/)).not.toBeInTheDocument();
+    await menu('Operario de planta', 'Cerrar oferta', user);
+    await user.click(screen.getByRole('radio', { name: 'Decisión administrativa' }));
+    await user.click(boton('Confirmar cierre'));
+    expect(await screen.findByText('Oferta cerrada: decisión administrativa.')).toBeInTheDocument();
+    expect(await screen.findByText('Cerrada')).toBeInTheDocument();
+    expect(screen.getByText('Decisión administrativa')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Más acciones para Operario de planta' }));
+    expect(screen.queryByRole('menuitem', { name: 'Eliminar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Cerrar oferta' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(boton('Reabrir'));
+    expect(await screen.findByText('Oferta reabierta. Puedes publicarla de nuevo.')).toBeInTheDocument();
+    expect(cuerpos).toEqual(['administrativa', null]);
+  });
+
+  it('muestra el tutorial guiado la primera vez y permite volver a verlo', async () => {
+    localStorage.removeItem('aquachile:tutorial:v1:1');
+    const rectOriginal = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+      return this.dataset?.tutorial === '/ofertas'
+        ? { top: 10, bottom: 40, left: 500, right: 600, width: 100, height: 30 } : rectOriginal.call(this);
+    });
+    montar('/', {}, analista);
+    const user = userEvent.setup();
+    const dialogo = await screen.findByRole('dialog', { name: 'Hola, Paula' });
+    expect(dialogo).toHaveTextContent('Paso 1 de 8');
+    await user.click(boton('Comenzar'));
+    expect(screen.getByRole('dialog', { name: 'Panel' })).toBeInTheDocument();
+    await user.click(boton('Siguiente'));
+    expect(screen.getByRole('dialog', { name: '1. Publica la oferta' }).style.top).toBe('52px');
+    await user.click(boton('Anterior'));
+    expect(screen.getByRole('dialog', { name: 'Panel' })).toBeInTheDocument();
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowLeft}');
+    expect(screen.getByRole('dialog', { name: '1. Publica la oferta' })).toBeInTheDocument();
+    for (let i = 0; i < 5; i += 1) await user.click(boton('Siguiente'));
+    expect(screen.getByRole('dialog', { name: 'Siempre disponible' })).toHaveTextContent('Paso 8 de 8');
+    await user.click(boton('Terminar'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(localStorage.getItem('aquachile:tutorial:v1:1')).toBe('visto');
+
+    await user.click(boton('Tutorial'));
+    expect(screen.getByRole('dialog', { name: 'Hola, Paula' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(boton('Tutorial'));
+    await user.click(boton('Omitir tutorial'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('adapta el tutorial al evaluador', async () => {
+    localStorage.removeItem('aquachile:tutorial:v1:2');
+    montar('/', {}, evaluador);
+    expect(await screen.findByRole('dialog', { name: 'Hola, Camila' })).toHaveTextContent('Paso 1 de 5');
+    await userEvent.click(boton('Comenzar'));
+    await userEvent.click(boton('Siguiente'));
+    expect(screen.getByRole('dialog', { name: 'Tus evaluaciones' })).toHaveTextContent('Google Meet');
+  });
 
   it('limita la gestión a analistas y cierra la sesión desde el menú', async () => {
     montar('/ofertas', {}, evaluador);
@@ -257,13 +341,15 @@ describe('portal y administración', () => {
       },
     }, analista);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Considerar CV y avisar' }));
+    expect(await screen.findByRole('button', { name: `Más acciones para ${postulacion.nombre}` }))
+      .toHaveClass('aq-menu__boton--aviso');
+    await menu(postulacion.nombre, 'Considerar CV y avisar', user);
     await user.click(boton('Cancelar'));
     expect(fetch.mock.calls.some(([url]) => url.endsWith('considerar-cv'))).toBe(false);
-    await user.click(boton('Considerar CV y avisar'));
+    await menu(postulacion.nombre, 'Considerar CV y avisar', user);
     await user.click(boton('Confirmar aviso'));
     expect(await screen.findByText('CV considerado: En cola')).toBeInTheDocument();
-    await user.click(boton('Reintentar recepción'));
+    await menu(postulacion.nombre, 'Reintentar recepción', user);
     expect(await screen.findByText('Recepción: En cola')).toBeInTheDocument();
   });
 
@@ -285,7 +371,7 @@ describe('portal y administración', () => {
     }, analista);
     const user = userEvent.setup();
     expect(await screen.findByText('Envío por Gmail')).toBeInTheDocument();
-    await user.click(boton('Preguntas con IA según CV'));
+    await menu(postulacion.nombre, 'Preguntas con IA según CV', user);
     const panel = await screen.findByRole('region', { name: 'Preguntas sugeridas según el CV' });
     expect(await within(panel).findByText(/En tu CV indicas: «Inspección de equipos»/)).toBeInTheDocument();
     expect(within(panel).getByText('Coincidencia orientativa con la oferta: 60%')).toBeInTheDocument();
@@ -311,11 +397,10 @@ describe('portal y administración', () => {
     }, analista);
     const user = userEvent.setup();
     expect(await screen.findByText('Correo sin configurar (quedan en cola)')).toBeInTheDocument();
-    const [primero, segundo] = screen.getAllByRole('button', { name: 'Preguntas con IA según CV' });
-    await user.click(primero);
+    await menu(postulacion.nombre, 'Preguntas con IA según CV', user);
     expect(await screen.findByText(/documento escaneado/)).toBeInTheDocument();
     expect(screen.getByText('Basada en la oferta')).toBeInTheDocument();
-    await user.click(segundo);
+    await menu('Tomás Rivas', 'Preguntas con IA según CV', user);
     expect(await screen.findByText('Postulación no encontrada.')).toBeInTheDocument();
   });
 
@@ -352,7 +437,8 @@ describe('portal y administración', () => {
     montar('/solicitudes/1', {
       'GET /api/solicitudes': () => dormirRespuesta(200, [agendada]),
       'POST /api/solicitudes/1/calendario/reintentar': () => {
-        agendada = { ...agendada, estadoCalendario: 'enviado', urlCalendario: 'https://calendar.google.com/calendar/event?eid=fi' };
+        agendada = { ...agendada, estadoCalendario: 'enviado', urlCalendario: 'https://calendar.google.com/calendar/event?eid=fi',
+          urlMeet: 'https://meet.google.com/abc-defg-hij' };
         return dormirRespuesta(204);
       },
     }, analista);
@@ -361,6 +447,8 @@ describe('portal y administración', () => {
     expect(await screen.findByText('10:30 · America/Santiago · 45 min')).toBeInTheDocument();
     await user.click(boton('Reintentar invitación'));
     expect(await screen.findByRole('link', { name: 'Abrir en Calendar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Unirse a Google Meet' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+    expect(screen.getByText('https://meet.google.com/abc-defg-hij')).toBeInTheDocument();
   });
 });
 

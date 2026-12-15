@@ -68,6 +68,12 @@ async function login(pagina, base, correo) {
   await campo(pagina, 'Contraseña').fill('Aqua2026');
   await boton(pagina, 'Ingresar').click();
   await titulo(pagina, 'Panel de evaluaciones');
+  // Primer ingreso en este navegador: se abre el tutorial guiado. Se comprueba y se omite para seguir el flujo.
+  const tutorial = pagina.getByRole('dialog');
+  if (await tutorial.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+    await boton(pagina, 'Omitir tutorial').click();
+    await tutorial.waitFor({ state: 'detached' });
+  }
 }
 
 const erroresPagina = [];
@@ -158,13 +164,15 @@ try {
   assert.equal(descarga.suggestedFilename(), 'CV-Isabel-Fuentes.pdf');
   assert.deepEqual(await readFile(await descarga.path()), await readFile(muestra));
   // IA: preguntas leyendo el texto del CV recibido
-  await filaPost.getByRole('button', { name: 'Preguntas con IA según CV' }).click();
+  await filaPost.getByRole('button', { name: 'Más acciones para Isabel Fuentes' }).click();
+  await analista.getByRole('menuitem', { name: 'Preguntas con IA según CV' }).click();
   const panelIa = analista.getByRole('region', { name: 'Preguntas sugeridas según el CV' });
   await panelIa.getByText(/Coincidencia orientativa con la oferta/).waitFor();
   await panelIa.getByText(/En tu CV indicas: «/).first().waitFor();
   await captura(analista, '13-preguntas-ia-cv');
   await panelIa.getByRole('button', { name: 'Cerrar preguntas' }).click();
-  await filaPost.getByRole('button', { name: 'Considerar CV y avisar', exact: true }).click();
+  await filaPost.getByRole('button', { name: 'Más acciones para Isabel Fuentes' }).click();
+  await analista.getByRole('menuitem', { name: 'Considerar CV y avisar', exact: true }).click();
   await boton(analista, 'Confirmar aviso').click();
   await filaPost.getByText('CV considerado: En cola').waitFor();
   await filaPost.getByRole('link', { name: 'Isabel Fuentes', exact: true }).click();

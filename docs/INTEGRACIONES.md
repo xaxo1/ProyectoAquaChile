@@ -5,9 +5,10 @@
 | Acción | Resultado |
 |---|---|
 | Enviar una postulación con un CV válido | Se guarda el folio y el PDF. Se pone en cola un correo de confirmación al postulante y un **aviso de nuevo postulante** al correo del equipo (`CORREO_EQUIPO`) |
-| Postulaciones → Considerar CV y avisar → Confirmar aviso | Se registra la decisión del analista y se envía al postulante un correo indicando que el equipo lo contactará |
-| Solicitud → guardar fecha, hora, duración y evaluador → Entrevista agendada | Google Calendar crea el evento e invita al postulante y al correo del equipo (`CORREO_EQUIPO`). Sin esa variable invita al evaluador y al analista |
-| Postulaciones → **Preguntas con IA según CV** | Lee el texto del CV en PDF y propone preguntas basadas en la experiencia del postulante en relación con la oferta (ver [INTEGRACION.md](INTEGRACION.md#modelo-de-ia)) |
+| Postulaciones → menú ⋯ de la fila → Considerar CV y avisar → Confirmar aviso | Se registra la decisión del analista y se envía al postulante un correo indicando que el equipo lo contactará |
+| Solicitud → guardar fecha, hora, duración y evaluador → Entrevista agendada | Google Calendar crea el evento **con enlace de Google Meet** e invita al postulante y al correo del equipo (`CORREO_EQUIPO`). Sin esa variable invita al evaluador y al analista. El enlace de Meet, la URL del evento, su identificador y el estado quedan guardados en `agenda_entrevistas` y se ven en la solicitud («Unirse a Google Meet») |
+| Solicitud → cambiar fecha u hora con la entrevista ya agendada | Se reprograma el mismo evento (PATCH) y se avisa a los invitados; **el enlace de Meet se mantiene** porque la solicitud de reunión usa el identificador del evento |
+| Postulaciones → menú ⋯ de la fila → **Preguntas con IA según CV** | Lee el texto del CV en PDF y propone preguntas basadas en la experiencia del postulante en relación con la oferta (ver [INTEGRACION.md](INTEGRACION.md#modelo-de-ia)) |
 | Editar el horario de una entrevista agendada | Se actualiza el mismo evento y se avisa a los invitados |
 | Volver de Entrevista agendada a Evaluación recibida | Se cancela la convocatoria de Google Calendar |
 | Marcar una evaluación como Informe enviado | Se notifica al analista cuando su nombre coincide con una cuenta interna |
@@ -71,9 +72,9 @@ Usa `npm start` (no `start:demo`, que desactiva los servicios externos). Si es u
 
 1. Portal público → postular a una oferta con el correo `armando.lacas67@gmail.com` y el CV [CV-Armando-Lacas.pdf](demo/CV-Armando-Lacas.pdf).
 2. En `paula.herrera.aqua@gmail.com` llega **"Nuevo postulante: … | AquaChile"** con el enlace al panel. En `armando.lacas67@gmail.com` llega la confirmación de recepción.
-3. Panel → Postulaciones → **Preguntas con IA según CV**: preguntas a partir del CV de Armando.
+3. Panel → Postulaciones → menú ⋯ de la fila → **Preguntas con IA según CV**: preguntas a partir del CV de Armando.
 4. Candidato → **Ver carpeta y documentos** → preparar carpeta: aparece en Google Drive de la cuenta del equipo con el CV.
-5. Solicitud → fecha, hora y evaluador → **Entrevista agendada**: el evento queda en Google Calendar del equipo y Armando recibe la invitación.
+5. Solicitud → fecha, hora y evaluador → **Entrevista agendada**: el evento queda en Google Calendar del equipo con su enlace de Meet, Armando recibe la invitación y la solicitud muestra el botón «Unirse a Google Meet».
 
 > El token de una app OAuth en modo **Prueba** vence a los 7 días. Para uso permanente, publica la app en **Google Auth Platform → Público → Publicar app** (en producción el token no vence por tiempo). Mientras siga en modo Prueba, si los envíos fallan con `invalid_grant`, vuelve a ejecutar `npm run google:autorizar`.
 

@@ -71,7 +71,7 @@ El vocabulario pequeño y la ausencia de equivalencias semánticas limitan la id
 
 ### Preguntas según el CV del postulante
 
-En **Postulaciones → Preguntas con IA según CV** (`GET /api/gestion/postulaciones/{id}/preguntas`, solo analistas) el modelo usa además el CV del postulante:
+En **Postulaciones → menú ⋯ → Preguntas con IA según CV** (`GET /api/gestion/postulaciones/{id}/preguntas`, solo analistas) el modelo usa además el CV del postulante:
 
 1. `server/services/textoPdf.js` extrae el texto del PDF guardado en `archivos_cv` sin dependencias externas (flujos Flate, ASCII85/ASCIIHex, objetos comprimidos y tablas ToUnicode de las fuentes).
 2. `sugerirPreguntasConCv` obtiene los términos de la oferta con peso (requisitos ×3, cargo y funciones ×2, descripción ×1), los normaliza (sin tildes, raíz de 6 letras) y busca cada uno en las frases del CV. Se omiten datos de contacto.

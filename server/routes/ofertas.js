@@ -6,7 +6,10 @@ import { CAMPOS_OFERTA, validarOferta } from '../../src/utils/reclutamiento.js';
 import { idValido, tieneErrores } from '../../src/utils/validaciones.js';
 
 export const SELECT_OFERTA = `SELECT id, cargo, familia_cargo AS "familiaCargo", ubicacion, modalidad,
-  fecha_publicacion AS "fechaPublicacion", publicada, cupos, descripcion, funciones, requisitos, beneficios, sueldo FROM ofertas`;
+  fecha_publicacion AS "fechaPublicacion", publicada, cupos, descripcion, funciones, requisitos, beneficios, sueldo,
+  cerrada_en AS "cerradaEn", motivo_cierre AS "motivoCierre" FROM ofertas`;
+
+export const MOTIVOS_CIERRE = ['sin_cupos', 'administrativa'];
 
 const columnas = ['cargo', 'familia_cargo', 'ubicacion', 'modalidad', 'cupos', 'sueldo',
   'descripcion', 'funciones', 'requisitos', 'beneficios'];
@@ -45,7 +48,9 @@ ofertasPublicas.get('/:id', async (req, res) => {
 router.use(soloRol('analista'));
 
 router.get('/', async (req, res) => {
-  const { rows } = await query(`${SELECT_OFERTA} ORDER BY id DESC`);
+  // El panel interno muestra cuántas postulaciones tiene cada oferta para decidir si cerrarla por cupos
+  const { rows } = await query(`SELECT o.*, (SELECT count(*)::int FROM postulaciones p WHERE p.oferta_id = o.id) AS postulaciones
+    FROM (${SELECT_OFERTA}) o ORDER BY o.id DESC`);
   res.json(rows);
 });
 
@@ -90,11 +95,37 @@ router.patch('/:id/publicacion', async (req, res) => {
   const { publicada } = req.body ?? {};
   if (typeof publicada !== 'boolean') return res.status(400).json({ error: 'Indica si la oferta debe publicarse.' });
   const oferta = await transaccion(async (query) => {
+    const { rows: [cerrada] } = await query('SELECT cerrada_en FROM ofertas WHERE id = $1 FOR UPDATE', [req.params.id]);
+    if (publicada && cerrada?.cerrada_en) return 'cerrada';
     const { rowCount } = await query(
       `UPDATE ofertas SET fecha_publicacion = CASE
          WHEN $1::boolean AND NOT publicada THEN CURRENT_DATE ELSE fecha_publicacion END,
          publicada = $1 WHERE id = $2`,
       [publicada, req.params.id]
+    );
+    if (!rowCount) return null;
+    const { rows } = await query(`${SELECT_OFERTA} WHERE id = $1`, [req.params.id]);
+    return rows[0];
+  });
+  if (oferta === 'cerrada') return res.status(409).json({ error: 'La oferta está cerrada. Reábrela antes de publicarla.' });
+  if (!oferta) return res.status(404).json({ error: 'Oferta no encontrada.' });
+  res.json(oferta);
+});
+
+// PATCH /api/ofertas/:id/cierre: { motivo: 'sin_cupos' | 'administrativa' } cierra la oferta y la retira
+// del portal; { motivo: null } la reabre como despublicada para volver a publicarla cuando corresponda.
+router.patch('/:id/cierre', async (req, res) => {
+  const { motivo } = req.body ?? {};
+  if (motivo !== null && !MOTIVOS_CIERRE.includes(motivo)) {
+    return res.status(400).json({ error: 'Indica el motivo del cierre: falta de cupos o decisión administrativa.' });
+  }
+  const oferta = await transaccion(async (query) => {
+    const { rowCount } = await query(
+      `UPDATE ofertas SET motivo_cierre = $1::varchar,
+         cerrada_en = CASE WHEN $1::varchar IS NULL THEN NULL ELSE COALESCE(cerrada_en, NOW()) END,
+         publicada = CASE WHEN $1::varchar IS NULL THEN publicada ELSE FALSE END
+       WHERE id = $2`,
+      [motivo, req.params.id]
     );
     if (!rowCount) return null;
     const { rows } = await query(`${SELECT_OFERTA} WHERE id = $1`, [req.params.id]);

@@ -1,8 +1,12 @@
 import { Router } from 'express';
+import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { query } from '../db.js';
 import { iniciarSesion, leerToken, NOMBRE_COOKIE, opcionesCookie, verificarToken } from '../middleware/auth.js';
-import { tieneErrores, validarCambioPassword, validarLogin } from '../../src/utils/validaciones.js';
+import { REGEX_EMAIL, tieneErrores, validarCambioPassword, validarLogin } from '../../src/utils/validaciones.js';
+import {
+  emitirTokenSimulado, entraSimuladoDisponible, TENANT_SIMULADO, validarTokenSimulado,
+} from '../services/entraSimulado.js';
 
 const router = Router();
 const hashFicticio = bcrypt.hashSync('contraseña sin cuenta', 10);
@@ -18,6 +22,41 @@ router.post('/login', async (req, res) => {
   const { password_hash, ...datos } = usuario;
   const { token, maxAge } = await iniciarSesion(datos);
   res.cookie(NOMBRE_COOKIE, token, { ...opcionesCookie, maxAge }).json({ usuario: datos });
+});
+
+// ---- Acceso corporativo simulado (Microsoft Entra ID) ----
+// Clave propia del "proveedor de identidad" simulado; en la migración se reemplaza por las claves públicas de Entra ID
+const secretoProveedor = randomBytes(32);
+
+router.get('/corporativo', (req, res) => {
+  res.json({ disponible: entraSimuladoDisponible(), proveedor: 'Microsoft Entra ID (simulación)', inquilino: TENANT_SIMULADO });
+});
+
+// POST /api/auth/corporativo: el directorio simulado autentica la cuenta corporativa, emite un ID token
+// OpenID Connect y el backend lo valida (emisor, audiencia, inquilino, nonce, vigencia y App Role) antes de abrir sesión.
+router.post('/corporativo', async (req, res) => {
+  if (!entraSimuladoDisponible()) return res.status(404).json({ error: 'El acceso corporativo no está habilitado.' });
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!REGEX_EMAIL.test(email) || email.length > 120) {
+    return res.status(400).json({ error: 'Ingresa tu correo corporativo.', errores: { email: 'El correo no tiene un formato válido.' } });
+  }
+  const { rows: [cuenta] } = await query('SELECT * FROM usuarios WHERE email = $1', [email]);
+  if (!cuenta) return res.status(401).json({ error: 'La cuenta no existe en el directorio corporativo de AquaChile.' });
+
+  const nonce = randomUUID();
+  const idToken = emitirTokenSimulado(cuenta, nonce, secretoProveedor);
+  let identidad;
+  try {
+    identidad = validarTokenSimulado(idToken, nonce, secretoProveedor);
+  } catch (error) {
+    return res.status(401).json({ error: error.message });
+  }
+  const { password_hash, ...datos } = cuenta;
+  const usuario = { ...datos, rol: identidad.rol };
+  const { token, maxAge } = await iniciarSesion(usuario);
+  const { iss, tid, aud, roles, preferred_username, exp } = identidad.claims;
+  res.cookie(NOMBRE_COOKIE, token, { ...opcionesCookie, maxAge })
+    .json({ usuario, proveedor: 'Microsoft Entra ID (simulación)', reclamaciones: { iss, tid, aud, roles, preferred_username, exp } });
 });
 
 router.get('/perfil', verificarToken, (req, res) => res.json(req.usuario));

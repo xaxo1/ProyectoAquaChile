@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS ofertas (
   requisitos        TEXT NOT NULL,
   beneficios        TEXT NOT NULL,
   sueldo            VARCHAR(120) NOT NULL,
+  cerrada_en        TIMESTAMPTZ,
+  motivo_cierre     VARCHAR(20) CHECK (motivo_cierre IN ('sin_cupos', 'administrativa')),
   CHECK (NOT publicada OR fecha_publicacion IS NOT NULL)
 );
 

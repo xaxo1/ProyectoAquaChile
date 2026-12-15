@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../data/catalogos';
+import { abrirTutorial } from '../tutorial/Tutorial';
 
 const ENLACES = [
   { to: '/', texto: 'Panel', icono: 'bi-speedometer2', end: true },
@@ -33,11 +34,11 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="navbar navbar-expand-lg aq-navbar" aria-label="Navegación principal">
-      <div className="container-xl">
+    <nav className="navbar navbar-expand-xl aq-navbar" aria-label="Navegación principal">
+      <div className="container-fluid aq-navbar__contenedor">
         <Link className="navbar-brand aq-brand" to="/" onClick={cerrarMenu}>
           <img src="/logo-aquachile.png" alt="Logo AquaChile" className="aq-brand__logo" />
-          <span>
+          <span className="aq-brand__texto">
             AquaChile
             <small>Evaluaciones psicolaborales</small>
           </span>
@@ -55,18 +56,18 @@ export default function Navbar() {
         </button>
 
         <div className={`collapse navbar-collapse ${abierto ? 'show' : ''}`} id="menu-principal">
-          <ul className="navbar-nav ms-auto gap-lg-1">
+          <ul className="navbar-nav ms-auto gap-xl-1">
             {enlaces.map((e) => (
               <li className="nav-item" key={e.to}>
-                <NavLink className="nav-link" to={e.to} end={e.end} onClick={cerrarMenu}>
-                  <i className={`bi ${e.icono} me-2`} aria-hidden="true" />
+                <NavLink className="nav-link" to={e.to} end={e.end} onClick={cerrarMenu} data-tutorial={e.to}>
+                  <i className={`bi ${e.icono}`} aria-hidden="true" />
                   {e.texto}
                 </NavLink>
               </li>
             ))}
             <li className="nav-item">
               <Link className="nav-link aq-nav-publico" to="/oportunidades" target="_blank" rel="noopener" onClick={cerrarMenu}>
-                <i className="bi bi-box-arrow-up-right me-2" aria-hidden="true" />
+                <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
                 Oportunidades
               </Link>
             </li>
@@ -77,6 +78,10 @@ export default function Navbar() {
               {usuario?.nombre}
               <small>{ROLES[usuario?.rol]}</small>
             </Link>
+            <button type="button" className="btn btn-sm aq-btn-salir aq-btn-tutorial" data-tutorial="tutorial" title="Ver el recorrido guiado"
+              aria-label="Tutorial" onClick={() => { cerrarMenu(); abrirTutorial(); }}>
+              <i className="bi bi-question-circle" aria-hidden="true" /><span className="aq-btn-tutorial__texto">Tutorial</span>
+            </button>
             <button type="button" className="btn btn-sm aq-btn-salir" onClick={salir} disabled={saliendo}>
               <i className="bi bi-box-arrow-right me-1" aria-hidden="true" />
               {saliendo ? 'Saliendo…' : 'Salir'}

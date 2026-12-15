@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS agenda_entrevistas (
   revision      UUID,
   evento_id     VARCHAR(100),
   url           TEXT,
+  url_meet      TEXT,
   CHECK ((hora IS NULL) = (duracion IS NULL))
 );
 

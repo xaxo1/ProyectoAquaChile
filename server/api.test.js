@@ -84,7 +84,8 @@ describe('ofertas, postulaciones, CV y evaluación', () => {
     expect(creacion.body).toMatchObject({ publicada: false, fechaPublicacion: null });
     expect((await anonimo.get(`/api/publico/ofertas/${id}`)).status).toBe(404);
     expect((await analista.get(`/api/ofertas/${id}`)).body).toMatchObject(oferta);
-    expect((await analista.get('/api/ofertas')).body).toContainEqual(creacion.body);
+    expect(creacion.body).toMatchObject({ cerradaEn: null, motivoCierre: null });
+    expect((await analista.get('/api/ofertas')).body).toContainEqual({ ...creacion.body, postulaciones: 0 });
     expect((await analista.get('/api/ofertas/mal-id')).status).toBe(404);
     expect((await analista.get('/api/ofertas/999999')).status).toBe(404);
     expect((await postulacion(id)).status).toBe(404);
@@ -161,6 +162,24 @@ describe('ofertas, postulaciones, CV y evaluación', () => {
 
     expect((await analista.get(`/api/ofertas/${id}/preguntas`)).body.sugerencias[0].terminos).not.toHaveLength(0);
     expect((await analista.get('/api/ofertas/999999/preguntas')).status).toBe(404);
+    expect((await analista.get('/api/ofertas')).body.find((o) => o.id === id).postulaciones).toBe(1);
+    // Cierre por falta de cupos: sale del portal, no recibe postulaciones y no se puede publicar sin reabrirla
+    const rutaCierre = `/api/ofertas/${id}/cierre`;
+    expect((await analista.patch(rutaCierre).send({ motivo: 'otro' })).status).toBe(400);
+    expect((await analista.patch(rutaCierre).send({})).status).toBe(400);
+    expect((await evaluador.patch(rutaCierre).send({ motivo: 'sin_cupos' })).status).toBe(403);
+    expect((await analista.patch('/api/ofertas/999999/cierre').send({ motivo: 'sin_cupos' })).status).toBe(404);
+    const cerrada = await analista.patch(rutaCierre).send({ motivo: 'sin_cupos' });
+    expect(cerrada.body).toMatchObject({ publicada: false, motivoCierre: 'sin_cupos', cerradaEn: expect.any(String) });
+    expect((await anonimo.get(`/api/publico/ofertas/${id}`)).status).toBe(404);
+    expect((await postulacion(id, pdf)).status).toBe(404);
+    const otraVez = await analista.patch(rutaCierre).send({ motivo: 'administrativa' });
+    expect(otraVez.body).toMatchObject({ motivoCierre: 'administrativa', cerradaEn: cerrada.body.cerradaEn });
+    const intentoPublicar = await analista.patch(`/api/ofertas/${id}/publicacion`).send({ publicada: true });
+    expect(intentoPublicar.status).toBe(409);
+    expect(intentoPublicar.body.error).toMatch(/Reábrela/);
+    expect((await analista.patch(rutaCierre).send({ motivo: null })).body).toMatchObject({ motivoCierre: null, cerradaEn: null, publicada: false });
+    expect((await analista.patch(`/api/ofertas/${id}/publicacion`).send({ publicada: true })).body.publicada).toBe(true);
     expect((await analista.patch(`/api/ofertas/${id}/publicacion`).send({ publicada: false })).body.publicada).toBe(false);
     expect((await anonimo.get(`/api/publico/ofertas/${id}`)).status).toBe(404);
     expect((await analista.delete(`/api/ofertas/${id}`)).status).toBe(409);

@@ -40,6 +40,8 @@ export const api = {
   login: (credenciales) => peticion('POST', '/auth/login', credenciales, publica),
   perfil: () => peticion('GET', '/auth/perfil', undefined, publica),
   logout: () => peticion('POST', '/auth/logout', undefined, publica),
+  accesoCorporativo: () => peticion('GET', '/auth/corporativo', undefined, publica),
+  loginCorporativo: (email) => peticion('POST', '/auth/corporativo', { email }, publica),
   cambiarPassword: (datos) => peticion('PUT', '/auth/password', datos),
   listarUsuarios: () => peticion('GET', '/usuarios'),
   crearUsuario: (datos) => peticion('POST', '/usuarios', datos),
@@ -72,6 +74,7 @@ export const api = {
   editarOferta: (id, datos) => peticion('PUT', `/ofertas/${id}`, datos),
   cambiarPublicacion: (id, publicada) => peticion('PATCH', `/ofertas/${id}/publicacion`, { publicada }),
   eliminarOferta: (id) => peticion('DELETE', `/ofertas/${id}`),
+  cerrarOferta: (id, motivo) => peticion('PATCH', `/ofertas/${id}/cierre`, { motivo }),
   sugerirPreguntas: (id) => peticion('GET', `/ofertas/${id}/preguntas`),
 
   listarPostulaciones: () => peticion('GET', '/gestion/postulaciones'),

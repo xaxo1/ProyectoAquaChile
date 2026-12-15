@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { tieneErrores, validarLogin } from '../utils/validaciones';
 import { Cargando } from '../components/common/EstadoCarga';
+import AccesoCorporativo from '../components/auth/AccesoCorporativo';
 
 export default function Login() {
   const { autenticado, verificandoSesion, iniciarSesion, aviso } = useAuth();
@@ -92,6 +93,7 @@ export default function Login() {
               {cargando ? 'Ingresando...' : 'Ingresar'}
             </button>
           </form>
+          <AccesoCorporativo />
         </div>
 
         <p className="text-center mt-3 small">

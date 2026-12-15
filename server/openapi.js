@@ -63,7 +63,7 @@ function op(tag, summary, opciones = {}) {
 
 const login = { email: 'analista@aquachile.cl', password: 'tu contraseña' };
 const perfil = { id: 1, nombre: 'Paula Herrera', email: login.email, rol: 'analista' };
-const oferta = { id: 1, ...datosOferta, fechaPublicacion: '2026-11-28', publicada: true };
+const oferta = { id: 1, ...datosOferta, fechaPublicacion: '2026-11-28', publicada: true, cerradaEn: null, motivoCierre: null };
 const conId = [{ name: 'id', in: 'path', required: true, schema: id, example: 1 }];
 const estadoTarea = { ...texto, enum: ['pendiente', 'procesando', 'enviado', 'fallo'], nullable: true };
 const hora = { ...texto, example: '10:30' };
@@ -86,12 +86,14 @@ export default {
       Error: formulario({ error: texto, errores: { type: 'object', additionalProperties: texto } }, ['error']),
       Id: formulario({ id }),
       Perfil: formulario({ id, nombre: texto, email: texto, rol: { type: 'string', enum: ['analista', 'evaluador'] } }),
-      Oferta: formulario({ id, ...esquemaOferta.properties, publicada: { type: 'boolean' }, fechaPublicacion: { ...fecha, nullable: true } }),
+      Oferta: formulario({ id, ...esquemaOferta.properties, publicada: { type: 'boolean' }, fechaPublicacion: { ...fecha, nullable: true },
+        cerradaEn: { type: 'string', format: 'date-time', nullable: true },
+        motivoCierre: { type: 'string', enum: ['sin_cupos', 'administrativa'], nullable: true } }),
       Candidato: formulario({ id, ...esquemaCandidato.properties, fechaRegistro: fecha }),
       Solicitud: formulario({ id, ...esquemaSolicitud.properties, fechaSolicitud: fecha,
         fechaEntrevista: { ...fecha, nullable: true }, etapa: { type: 'string', enum: ['recibida', 'agendada', 'realizada', 'enviado'] },
         horaEntrevista: { ...hora, nullable: true }, duracionMinutos: { ...duracion, nullable: true },
-        urlCalendario: { ...texto, nullable: true }, estadoCalendario: estadoTarea, zonaEntrevista: texto,
+        urlCalendario: { ...texto, nullable: true }, urlMeet: { ...texto, nullable: true }, estadoCalendario: estadoTarea, zonaEntrevista: texto,
         calendarioDisponible: { type: 'boolean' },
         historial: { type: 'array', items: formulario({ etapa: texto, fecha, comentario: texto, usuario: texto }) } }),
       Evaluacion: formulario({ id, solicitudId: id, ...esquemaEvaluacion.properties, estado: texto }),
@@ -123,6 +125,15 @@ export default {
     '/auth/login': { post: op('Sesión', 'Inicia sesión y establece la cookie JWT', { publico: true,
       cuerpo: formulario({ email: { ...texto, format: 'email' }, password: { ...texto, format: 'password' } }),
       ejemploCuerpo: login, salida: formulario({ usuario: ref('Perfil') }), ejemplo: { usuario: perfil }, fallos: [400, 401, 403] }) },
+    '/auth/corporativo': {
+      get: op('Sesión', 'Indica si el acceso corporativo (simulación de Microsoft Entra ID) está habilitado', { publico: true,
+        salida: formulario({ disponible: { type: 'boolean' }, proveedor: texto, inquilino: texto }),
+        ejemplo: { disponible: true, proveedor: 'Microsoft Entra ID (simulación)', inquilino: '00000000-0000-4000-8000-0000000a9ac1' } }),
+      post: op('Sesión', 'Acceso corporativo simulado: emite y valida un ID token OIDC y abre la sesión con el rol del App Role', {
+        publico: true, cuerpo: formulario({ email: { ...texto, format: 'email' } }), ejemploCuerpo: { email: 'camila.rojas@demo.cl' },
+        salida: formulario({ usuario: ref('Perfil'), proveedor: texto, reclamaciones: { type: 'object' } }),
+        ejemplo: { usuario: perfil, proveedor: 'Microsoft Entra ID (simulación)' }, fallos: [400, 401, 404] }),
+    },
     '/auth/perfil': { get: op('Sesión', 'Consulta la sesión activa', { salida: ref('Perfil'), ejemplo: perfil }) },
     '/auth/password': { put: op('Sesión', 'Cambia la contraseña propia y cierra las demás sesiones', {
       cuerpo: formulario({ actual: { ...texto, format: 'password' }, nueva: { ...texto, format: 'password', minLength: 8, maxLength: 72 } }),
@@ -148,7 +159,12 @@ export default {
       delete: op('Ofertas · Analista', 'Elimina una oferta despublicada y sin postulaciones', { parametros: conId, codigo: 204, fallos: [404, 409] }),
     },
     '/ofertas/{id}/publicacion': { patch: op('Ofertas · Analista', 'Publica o despublica', { parametros: conId, cuerpo: formulario({
-      publicada: { type: 'boolean' } }), ejemploCuerpo: { publicada: true }, salida: ref('Oferta'), ejemplo: oferta, fallos: [400, 404] }) },
+      publicada: { type: 'boolean' } }), ejemploCuerpo: { publicada: true }, salida: ref('Oferta'), ejemplo: oferta, fallos: [400, 404, 409] }) },
+    '/ofertas/{id}/cierre': { patch: op('Ofertas · Analista',
+      'Cierra la oferta por falta de cupos o decisión administrativa (motivo null la reabre)', { parametros: conId,
+        cuerpo: formulario({ motivo: { type: 'string', enum: ['sin_cupos', 'administrativa'], nullable: true } }),
+        ejemploCuerpo: { motivo: 'sin_cupos' }, salida: ref('Oferta'),
+        ejemplo: { ...oferta, publicada: false, cerradaEn: '2026-12-14T12:00:00.000Z', motivoCierre: 'sin_cupos' }, fallos: [400, 404] }) },
     '/ofertas/{id}/preguntas': { get: op('Ofertas · Analista', 'Sugiere preguntas de entrevista a partir de la oferta',
       { parametros: conId, salida: ref('Sugerencias'), fallos: [404] }) },
     '/gestion/postulaciones': { get: op('Postulaciones · Analista', 'Consulta postulaciones recibidas', { salida: lista('Postulacion') }) },

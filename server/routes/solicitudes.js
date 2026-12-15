@@ -16,7 +16,7 @@ const SELECT_SOLICITUD = `
   SELECT s.id, candidato_id AS "candidatoId", cargo, familia_cargo AS "familiaCargo", ubicacion,
          analista, responsable_id AS "responsableId", etapa, fecha_solicitud AS "fechaSolicitud",
          fecha_entrevista AS "fechaEntrevista", observaciones,
-         a.hora AS "horaEntrevista", a.duracion AS "duracionMinutos", a.url AS "urlCalendario",
+         a.hora AS "horaEntrevista", a.duracion AS "duracionMinutos", a.url AS "urlCalendario", a.url_meet AS "urlMeet",
          (SELECT estado FROM integracion_tareas t
           WHERE t.clave = 'calendario:' || s.id || ':' || a.revision::text) AS "estadoCalendario"
   FROM solicitudes s LEFT JOIN agenda_entrevistas a ON a.solicitud_id = s.id`;

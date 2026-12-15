@@ -7,6 +7,7 @@ const GOOGLE_API = 'https://www.googleapis.com';
 const drive = GOOGLE_API + '/drive/v3/files';
 const upload = GOOGLE_API + '/upload/drive/v3/files';
 const camposDrive = 'id,webViewLink,trashed';
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
 
 function credencialesGoogle(env, calendario = false) {
   return calendario ? {
@@ -58,6 +59,7 @@ export class ErrorProveedor extends Error {
 }
 
 export function crearServiciosExternos(env = process.env, pedir = fetch) {
+  const esperaMeet = Number(env.GOOGLE_MEET_ESPERA_MS ?? 1500);
   const activas = configuracionIntegraciones(env);
   const accesos = new Map();
   async function solicitar(proveedor, url, opciones = {}, aceptados = []) {
@@ -102,7 +104,8 @@ export function crearServiciosExternos(env = process.env, pedir = fetch) {
   }
 
   const calendario = GOOGLE_API + '/calendar/v3/calendars/' + encodeURIComponent(env.GOOGLE_CALENDAR_ID ?? '') + '/events';
-  const conInvitaciones = '?sendUpdates=all';
+  // conferenceDataVersion=1 permite que Google cree y devuelva el enlace de Meet del evento
+  const conInvitaciones = '?sendUpdates=all&conferenceDataVersion=1';
   const urlsDrive = '?fields=' + camposDrive;
 
   async function confirmarArchivo(id) {
@@ -158,16 +161,19 @@ export function crearServiciosExternos(env = process.env, pedir = fetch) {
 
     async agendar(id, evento) {
       const enlace = calendario + '/' + encodeURIComponent(id);
+      // Google puede dejar la reunión de Meet "pending" unos instantes: se vuelve a leer el evento una vez
+      const conMeet = async (resultado) => resultado?.conferenceData?.createRequest?.status?.statusCode === 'pending'
+        ? (await esperar(esperaMeet), await google('Google Calendar', enlace)) : resultado;
       let actual = await google('Google Calendar', enlace, {}, [404, 410]);
       if (!actual || actual.status === 'cancelled') {
         const creado = await google('Google Calendar', calendario + conInvitaciones, {
           method: 'POST', datos: { ...evento, id },
         }, [409]);
-        if (creado) return creado;
+        if (creado) return conMeet(creado);
         actual = await google('Google Calendar', enlace);
       }
       if (actual.extendedProperties?.private?.aquachileRevision === evento.extendedProperties.private.aquachileRevision) return actual;
-      return google('Google Calendar', enlace + conInvitaciones, { method: 'PATCH', datos: { ...evento, status: 'confirmed' } });
+      return conMeet(await google('Google Calendar', enlace + conInvitaciones, { method: 'PATCH', datos: { ...evento, status: 'confirmed' } }));
     },
 
     async cancelar(id) {

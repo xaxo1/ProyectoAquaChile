@@ -28,6 +28,12 @@ export async function prepararDb() {
       await ejecutarSchema(await readFile(new URL(archivo, import.meta.url), 'utf8'));
     }
   }
+  // Migración EFT: enlace de Google Meet de la entrevista (bases creadas antes de este cambio)
+  await ejecutarSchema('ALTER TABLE agenda_entrevistas ADD COLUMN IF NOT EXISTS url_meet TEXT');
+  // Migración EFT: cierre de ofertas por falta de cupos o decisión administrativa
+  await ejecutarSchema(`ALTER TABLE ofertas ADD COLUMN IF NOT EXISTS cerrada_en TIMESTAMPTZ;
+    ALTER TABLE ofertas ADD COLUMN IF NOT EXISTS motivo_cierre VARCHAR(20)
+      CHECK (motivo_cierre IN ('sin_cupos', 'administrativa'))`);
 }
 
 export async function cargarDemo() {

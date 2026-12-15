@@ -38,7 +38,9 @@ describe('Login', () => {
 
     expect(screen.getByText('Ingresa tu correo.')).toBeInTheDocument();
     expect(screen.getByText('Ingresa tu contraseña.')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    // Solo se consultan el perfil y si el acceso corporativo está disponible: el formulario vacío no llega a la API
+    expect(fetch.mock.calls.map(([url, opciones]) => opciones.method + ' ' + url))
+      .toEqual(['GET /api/auth/perfil', 'GET /api/auth/corporativo']);
   });
 
   it('muestra credenciales incorrectas y permite ver u ocultar la contraseña', async () => {
@@ -74,5 +76,41 @@ describe('Login', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuestaApi(200, usuario)));
     renderLogin();
     expect(await screen.findByText('Panel principal')).toBeInTheDocument();
+  });
+
+  it('ingresa con la cuenta corporativa simulada de Microsoft Entra ID', async () => {
+    let intentos = 0;
+    const fetch = vi.fn(async (url, opciones) => {
+      if (url === '/api/auth/perfil') return sinSesion();
+      if (url === '/api/auth/corporativo' && opciones.method === 'GET') return respuestaApi(200, { disponible: true });
+      return ++intentos === 1
+        ? respuestaApi(401, { error: 'La cuenta no existe en el directorio corporativo de AquaChile.' })
+        : respuestaApi(200, { usuario, proveedor: 'Microsoft Entra ID (simulación)' });
+    });
+    vi.stubGlobal('fetch', fetch);
+    renderLogin();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Ingresar con cuenta corporativa' }));
+    expect(screen.getByText('Simulación · Microsoft Entra ID')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Volver' }));
+    await user.click(screen.getByRole('button', { name: 'Ingresar con cuenta corporativa' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingresa tu correo corporativo.');
+    await user.type(screen.getByLabelText('Correo corporativo'), 'nadie@demo.cl');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('directorio corporativo');
+    await user.clear(screen.getByLabelText('Correo corporativo'));
+    await user.type(screen.getByLabelText('Correo corporativo'), usuario.email);
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('Panel principal')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/auth/corporativo', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('oculta el acceso corporativo cuando no está habilitado', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => url === '/api/auth/perfil'
+      ? sinSesion() : respuestaApi(200, { disponible: false })));
+    renderLogin();
+    expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ingresar con cuenta corporativa' })).not.toBeInTheDocument();
   });
 });

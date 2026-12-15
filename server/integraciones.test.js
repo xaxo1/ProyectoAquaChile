@@ -4,6 +4,7 @@ import app from './app.js';
 import { cerrarDb, query } from './db.js';
 import { cargarDemo, prepararDb } from './db/preparar.js';
 import { crearServiciosExternos } from './services/comunicaciones.js';
+import { enlaceMeet } from './services/agenda.js';
 import { manejadoresDeIntegraciones } from './services/integraciones.js';
 import { iniciarProcesador, procesarIntegraciones } from './services/outbox.js';
 import { crearPoolSupabase } from './services/supabase.js';
@@ -64,6 +65,7 @@ function proveedoresFicticios() {
       const id = url.pathname.split('/').at(-1);
       if (opciones.method === 'GET') return eventos.has(id) ? respuesta(eventos.get(id)) : respuesta({}, 404);
       expect(url.searchParams.get('sendUpdates')).toBe('all');
+      expect(url.searchParams.get('conferenceDataVersion')).toBe('1');
       operacionesCalendar.push(opciones.method);
       if (opciones.method === 'DELETE') {
         eventos.delete(id);
@@ -72,6 +74,11 @@ function proveedoresFicticios() {
       const evento = JSON.parse(opciones.body);
       evento.id ??= id;
       evento.htmlLink = 'https://www.google.com/calendar/event?eid=prueba';
+      // Google conserva la misma reunión si el requestId se repite (reprogramación)
+      const anterior = eventos.get(evento.id);
+      if (evento.conferenceData?.createRequest) {
+        evento.hangoutLink = anterior?.hangoutLink ?? 'https://meet.google.com/abc-defg-' + String(eventos.size).padStart(3, 'h');
+      }
       eventos.set(evento.id, evento);
       return respuesta(evento);
     }
@@ -147,8 +154,13 @@ it('integra confirmación, contacto, expediente privado y citación con proveedo
   expect(expediente.documentos).toHaveLength(2);
   expect(proveedores.subidas.map(({ parents }) => parents[0])).toEqual(['drive-1', 'drive-1']);
   expect(proveedores.archivos.get('drive-1').name).toBe('Amalia Pérez (' + candidatoId + ')');
-  expect((await analista.get(ruta)).body).toMatchObject({ estadoCalendario: 'enviado', urlCalendario: expect.stringContaining('google.com/calendar/') });
+  expect((await analista.get(ruta)).body).toMatchObject({ estadoCalendario: 'enviado',
+    urlCalendario: expect.stringContaining('google.com/calendar/'), urlMeet: expect.stringMatching(/^https:\/\/meet\.google\.com\//) });
   const primerEvento = [...proveedores.eventos.values()][0];
+  const enlaceMeetInicial = (await analista.get(ruta)).body.urlMeet;
+  expect(primerEvento.conferenceData.createRequest).toEqual({ requestId: primerEvento.id, conferenceSolutionKey: { type: 'hangoutsMeet' } });
+  expect(await query('SELECT url_meet FROM agenda_entrevistas WHERE solicitud_id = $1', [ruta.split('/').at(-1)]))
+    .toMatchObject({ rows: [{ url_meet: enlaceMeetInicial }] });
   expect(primerEvento.attendees.map(({ email }) => email)).toEqual([usuarioAnalista, usuarioEvaluador, email]);
   expect(primerEvento.start).toEqual({ dateTime: '2026-12-14T10:30:00', timeZone: 'America/Santiago' });
   expect(primerEvento.end.dateTime).toBe('2026-12-14T11:15:00');
@@ -158,6 +170,7 @@ it('integra confirmación, contacto, expediente privado y citación con proveedo
   expect((await analista.put(ruta).send({ ...datos, horaEntrevista: '12:00' })).status).toBe(200);
   expect(await procesarIntegraciones(procesar)).toBe(1);
   expect(proveedores.eventos.get(primerEvento.id).start.dateTime).toBe('2026-12-14T12:00:00');
+  expect((await analista.get(ruta)).body.urlMeet).toBe(enlaceMeetInicial);
   await query("UPDATE integracion_tareas SET estado = 'pendiente', disponible_en = NOW() WHERE id = (SELECT max(id) FROM integracion_tareas WHERE proveedor = 'calendario')");
   await procesarIntegraciones(procesar);
   expect(proveedores.operacionesCalendar).toEqual(['POST', 'PATCH']);
@@ -165,6 +178,7 @@ it('integra confirmación, contacto, expediente privado y citación con proveedo
   await procesarIntegraciones(procesar);
   expect(proveedores.operacionesCalendar).toEqual(['POST', 'PATCH', 'DELETE']);
   expect(proveedores.eventos.size).toBe(0);
+  expect((await analista.get(ruta)).body.urlMeet).toBeNull();
   expect((await analista.post(ruta + '/calendario/reintentar')).status).toBe(204);
   expect((await evaluador.post(ruta + '/calendario/reintentar')).status).toBe(403);
 }, 20000);
@@ -226,4 +240,34 @@ it('autoriza Calendar con su propio cliente sin activar Drive', async () => {
   expect(servicios.activas).toEqual({ correo: false, calendario: true, drive: false, proveedorCorreo: null });
   const evento = await servicios.agendar('evento-ficticio', { extendedProperties: { private: { aquachileRevision: '1' } } });
   expect(evento.id).toBe('evento-ficticio');
+});
+
+it('vuelve a leer el evento si Google deja la reunión de Meet pendiente', async () => {
+  const env = {
+    GOOGLE_CALENDAR_CLIENT_ID: 'id', GOOGLE_CALENDAR_CLIENT_SECRET: 'secreto', GOOGLE_CALENDAR_REFRESH_TOKEN: 'token',
+    GOOGLE_CALENDAR_ID: 'primary', GOOGLE_MEET_ESPERA_MS: '0',
+  };
+  const llamadas = [];
+  const servicios = crearServiciosExternos(env, async (direccion, opciones) => {
+    const url = new URL(direccion);
+    if (url.hostname === 'oauth2.googleapis.com') return respuesta({ access_token: 'acceso' });
+    llamadas.push(opciones.method ?? 'GET');
+    if (llamadas.length === 1) return respuesta({}, 404);
+    if (opciones.method === 'POST') {
+      return respuesta({ id: 'ev', conferenceData: { createRequest: { status: { statusCode: 'pending' } } } });
+    }
+    return respuesta({ id: 'ev', conferenceData: { entryPoints: [
+      { entryPointType: 'phone', uri: 'tel:+56-2-0000' }, { entryPointType: 'video', uri: 'https://meet.google.com/xyz-abcd-efg' },
+    ] } });
+  });
+  const evento = await servicios.agendar('ev', { extendedProperties: { private: { aquachileRevision: '1' } } });
+  expect(llamadas).toEqual(['GET', 'POST', 'GET']);
+  expect(enlaceMeet(evento)).toBe('https://meet.google.com/xyz-abcd-efg');
+});
+
+it('solo acepta enlaces de meet.google.com', () => {
+  expect(enlaceMeet({ hangoutLink: 'https://meet.google.com/abc-defg-hij' })).toBe('https://meet.google.com/abc-defg-hij');
+  expect(enlaceMeet({ hangoutLink: 'https://evil.example/meet' })).toBeNull();
+  expect(enlaceMeet({})).toBeNull();
+  expect(enlaceMeet(null)).toBeNull();
 });

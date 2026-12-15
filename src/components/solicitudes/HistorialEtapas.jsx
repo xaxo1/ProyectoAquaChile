@@ -1,9 +1,9 @@
 import { formatearFecha, obtenerEtapa } from '../../utils/formatters';
 
 /** Historial de cambios de etapa, del más reciente al más antiguo. Props: historial */
-export default function HistorialEtapas({ historial = [] }) {
+export default function HistorialEtapas({ historial = [], className = 'aq-panel' }) {
   return (
-    <section className="aq-panel">
+    <section className={className}>
       <h2 className="aq-panel__titulo">Historial</h2>
       <ul className="aq-historial">
         {[...historial].reverse().map((h, i) => (

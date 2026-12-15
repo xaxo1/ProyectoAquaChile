@@ -1,11 +1,20 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
+import MenuAcciones from '../../components/common/MenuAcciones';
 import { Cargando, ErrorCarga } from '../../components/common/EstadoCarga';
 import { api } from '../../services/api';
 import { useConsulta } from '../../services/useConsulta';
 import { CAMPOS_OFERTA, validarOferta } from '../../utils/reclutamiento';
 import { formatearFecha } from '../../utils/formatters';
+
+export const MOTIVOS_CIERRE = { sin_cupos: 'Falta de cupos', administrativa: 'Decisión administrativa' };
+
+function estadoOferta(oferta) {
+  if (oferta.motivoCierre) return { texto: 'Cerrada', clase: 'text-bg-dark' };
+  if (oferta.publicada) return { texto: 'Publicada', clase: 'text-bg-success' };
+  return { texto: oferta.fechaPublicacion ? 'Despublicada' : 'Borrador', clase: 'text-bg-secondary' };
+}
 
 export default function GestionOfertas() {
   const { datos: ofertas, error, cargando, recargar } = useConsulta(api.listarOfertas);
@@ -13,6 +22,8 @@ export default function GestionOfertas() {
   const [errorAccion, setErrorAccion] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [eliminar, setEliminar] = useState(null);
+  const [cerrar, setCerrar] = useState(null);
+  const [motivo, setMotivo] = useState('sin_cupos');
 
   const ejecutar = async (accion, mensaje) => {
     setOcupado(true);
@@ -27,6 +38,7 @@ export default function GestionOfertas() {
     } finally {
       setOcupado(false);
       setEliminar(null);
+      setCerrar(null);
     }
   };
 
@@ -47,6 +59,30 @@ export default function GestionOfertas() {
           </div>
         </div>
       )}
+      {cerrar && (
+        <form className="alert alert-warning" ref={(el) => el?.focus()} tabIndex={-1} aria-labelledby="titulo-cierre"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ejecutar(() => api.cerrarOferta(cerrar.id, motivo), `Oferta cerrada: ${MOTIVOS_CIERRE[motivo].toLowerCase()}.`);
+          }}>
+          <p className="fw-semibold mb-1" id="titulo-cierre">¿Cerrar la oferta de {cerrar.cargo}?</p>
+          <p className="small mb-2">Sale del portal y deja de recibir postulaciones. Las postulaciones y solicitudes que ya tiene se mantienen.</p>
+          <fieldset className="mb-2">
+            <legend className="form-label small fw-semibold mb-1">Motivo del cierre</legend>
+            {Object.entries(MOTIVOS_CIERRE).map(([valor, texto]) => (
+              <div className="form-check form-check-inline" key={valor}>
+                <input className="form-check-input" type="radio" name="motivo-cierre" id={`motivo-${valor}`} value={valor}
+                  checked={motivo === valor} onChange={() => setMotivo(valor)} />
+                <label className="form-check-label" htmlFor={`motivo-${valor}`}>{texto}</label>
+              </div>
+            ))}
+          </fieldset>
+          <div className="d-flex gap-2">
+            <button type="submit" className="btn btn-sm btn-dark" disabled={ocupado}>Confirmar cierre</button>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setCerrar(null)} disabled={ocupado}>Cancelar</button>
+          </div>
+        </form>
+      )}
       {cargando && <Cargando />}
       {error && <ErrorCarga mensaje={error.message} onReintentar={recargar} />}
       {ofertas && (
@@ -55,33 +91,58 @@ export default function GestionOfertas() {
             <div className="table-responsive">
               <table className="table align-middle mb-0">
                 <thead>
-                  <tr><th scope="col">Cargo</th><th scope="col">Ubicación y modalidad</th><th scope="col">Cupos</th>
-                    <th scope="col">Estado</th><th scope="col">Última publicación</th><th scope="col">Acciones</th></tr>
+                  <tr><th scope="col">Cargo</th><th scope="col">Ubicación y modalidad</th><th scope="col">Cupos y postulaciones</th>
+                    <th scope="col">Estado</th><th scope="col">Última publicación</th><th scope="col" className="text-end">Acciones</th></tr>
                 </thead>
                 <tbody>
-                  {ofertas.map((oferta) => (
+                  {ofertas.map((oferta) => {
+                    const estado = estadoOferta(oferta);
+                    const abrirCierre = { texto: 'Cerrar oferta', icono: 'bi-lock', separado: true, disabled: ocupado,
+                      onClick: () => { setMotivo(oferta.postulaciones >= oferta.cupos ? 'sin_cupos' : 'administrativa'); setCerrar(oferta); } };
+                    return (
                     <tr key={oferta.id}>
                       <th scope="row">{oferta.cargo}<small className="d-block fw-normal text-body-secondary">{oferta.familiaCargo}</small></th>
                       <td>{oferta.ubicacion} · {oferta.modalidad}</td>
-                      <td>{oferta.cupos}</td>
-                      <td><span className={`badge ${oferta.publicada ? 'text-bg-success' : 'text-bg-secondary'}`}>
-                        {oferta.publicada ? 'Publicada' : oferta.fechaPublicacion ? 'Despublicada' : 'Borrador'}
-                      </span></td>
+                      <td className="text-nowrap">
+                        {oferta.cupos} {oferta.cupos === 1 ? 'cupo' : 'cupos'}
+                        <small className="d-block text-body-secondary">
+                          {oferta.postulaciones ?? 0} {oferta.postulaciones === 1 ? 'postulación' : 'postulaciones'}
+                        </small>
+                      </td>
+                      <td>
+                        <span className={`badge ${estado.clase}`}>{estado.texto}</span>
+                        {oferta.motivoCierre && <small className="d-block text-body-secondary mt-1">{MOTIVOS_CIERRE[oferta.motivoCierre]}</small>}
+                      </td>
                       <td>{formatearFecha(oferta.fechaPublicacion)}</td>
                       <td>
-                        <div className="d-flex flex-wrap gap-2">
-                          <Link className="btn btn-sm btn-outline-primary" to={`/ofertas/${oferta.id}/editar`}>Editar</Link>
-                          <button type="button" className="btn btn-sm btn-outline-primary" disabled={ocupado}
-                            onClick={() => ejecutar(() => api.cambiarPublicacion(oferta.id, !oferta.publicada),
-                              oferta.publicada ? 'Oferta despublicada.' : 'Oferta publicada.')}>
-                            {oferta.publicada ? 'Despublicar' : 'Publicar'}
-                          </button>
-                          {!oferta.publicada && <button type="button" className="btn btn-sm btn-outline-danger" disabled={ocupado}
-                            onClick={() => setEliminar(oferta)}>Eliminar</button>}
+                        <div className="aq-acciones-fila">
+                          {oferta.motivoCierre
+                            ? <button type="button" className="btn btn-sm btn-outline-primary" disabled={ocupado}
+                              onClick={() => ejecutar(() => api.cerrarOferta(oferta.id, null), 'Oferta reabierta. Puedes publicarla de nuevo.')}>
+                              Reabrir
+                            </button>
+                            : oferta.publicada
+                              ? <Link className="btn btn-sm btn-outline-primary" to={`/ofertas/${oferta.id}/editar`}>Editar</Link>
+                              : <button type="button" className="btn btn-sm btn-primary" disabled={ocupado}
+                                onClick={() => ejecutar(() => api.cambiarPublicacion(oferta.id, true), 'Oferta publicada.')}>
+                                Publicar
+                              </button>}
+                          <MenuAcciones etiqueta={`Más acciones para ${oferta.cargo}`} acciones={oferta.publicada ? [
+                            { texto: 'Ver en el portal', icono: 'bi-box-arrow-up-right', href: `/oportunidades/${oferta.id}` },
+                            { texto: 'Despublicar', icono: 'bi-eye-slash', disabled: ocupado,
+                              onClick: () => ejecutar(() => api.cambiarPublicacion(oferta.id, false), 'Oferta despublicada.') },
+                            abrirCierre,
+                          ] : [
+                            { texto: 'Editar', icono: 'bi-pencil', to: `/ofertas/${oferta.id}/editar` },
+                            !oferta.motivoCierre && abrirCierre,
+                            !oferta.postulaciones && { texto: 'Eliminar', icono: 'bi-trash', peligro: true, separado: true, disabled: ocupado,
+                              onClick: () => setEliminar(oferta) },
+                          ]} />
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
